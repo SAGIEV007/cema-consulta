@@ -4,100 +4,182 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Consulta Contrato CEMA — Códigos TUSS e AMB 92</title>
+  <title>CEMA — Índice Contratual TUSS &amp; AMB 92</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a href="#busca-tuss" class="skip-link">Pular para a busca de código TUSS</a>
+  <div class="grain-layer" aria-hidden="true"></div>
+  <a href="#busca-tuss" class="skip-link">Ir para consulta de código TUSS</a>
 
-  <div class="a11y-bar" role="region" aria-label="Ferramentas de acessibilidade">
-    <div class="container a11y-inner">
-      <div class="a11y-group" role="group" aria-label="Tema visual">
-        <span class="a11y-label">Tema:</span>
-        <button type="button" class="a11y-btn" data-set-theme="light" aria-pressed="true">Claro</button>
-        <button type="button" class="a11y-btn" data-set-theme="black" aria-pressed="false">Preto Puro</button>
-        <button type="button" class="a11y-btn" data-set-theme="hc" aria-pressed="false">Alto Contraste</button>
+  <!-- Barra de Acessibilidade -->
+  <div class="a11y-strip" role="region" aria-label="Controles de acessibilidade e conforto visual">
+    <div class="shell a11y-inner">
+      <div class="a11y-brand">
+        <span class="monogram" aria-hidden="true">PS · GID</span>
+        <span class="a11y-context">Uso Interno · Gestão e Integração</span>
       </div>
-      <div class="a11y-group" role="group" aria-label="Tamanho da fonte">
-        <span class="a11y-label">Fonte:</span>
-        <button type="button" class="a11y-btn" data-set-font="100" aria-pressed="true" aria-label="Fonte padrão 100%">A</button>
-        <button type="button" class="a11y-btn" data-set-font="115" aria-pressed="false" aria-label="Fonte grande 115%">A+</button>
-        <button type="button" class="a11y-btn" data-set-font="130" aria-pressed="false" aria-label="Fonte extragrande 130%">A++</button>
+
+      <div class="a11y-controls">
+        <div class="a11y-group" role="group" aria-label="Modo de contraste e superfície">
+          <span class="a11y-label">Superfície</span>
+          <button type="button" class="a11y-btn" data-set-theme="light" aria-pressed="true">Papel</button>
+          <button type="button" class="a11y-btn" data-set-theme="black" aria-pressed="false">Preto Puro</button>
+          <button type="button" class="a11y-btn" data-set-theme="hc" aria-pressed="false">Alto Contraste</button>
+        </div>
+        <span class="v-divider" aria-hidden="true"></span>
+        <div class="a11y-group" role="group" aria-label="Escala tipográfica">
+          <span class="a11y-label">Escala</span>
+          <button type="button" class="a11y-btn" data-set-font="100" aria-pressed="true" aria-label="Fonte padrão 100%">100%</button>
+          <button type="button" class="a11y-btn" data-set-font="115" aria-pressed="false" aria-label="Fonte ampliada 115%">115%</button>
+          <button type="button" class="a11y-btn" data-set-font="130" aria-pressed="false" aria-label="Fonte máxima 130%">130%</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="brand">
-        <span class="brand-badge">USO INTERNO · CEMA</span>
-        <h1>Consulta Contrato CEMA</h1>
-        <p class="brand-sub">Conferência rápida de códigos TUSS e equivalência AMB 92 para pedidos médicos</p>
+  <!-- Cabeçalho Editorial -->
+  <header class="masthead">
+    <div class="shell masthead-grid">
+      <div class="masthead-title-col">
+        <p class="eyebrow">Hospital CEMA · Protocolo de Conferência</p>
+        <h1>Consulta Contratual <em>TUSS &amp; AMB 92</em></h1>
       </div>
-      <div class="stats-pill" id="meta-stats" aria-label="Resumo da base carregada">
-        Carregando base...
+      <div class="masthead-meta-col">
+        <p class="masthead-lead">
+          Verificação simultânea das matrizes de Belém e São Bernardo do Campo com equivalência oficial da tabela AMB 92.
+        </p>
+        <div class="ledger-stats" id="meta-stats" aria-label="Resumo da base indexada">
+          Carregando índice...
+        </div>
       </div>
     </div>
   </header>
 
-  <main class="container main-content">
-    <section class="search-panel" aria-label="Consulta por código TUSS">
-      <form class="search-form" id="search-form" role="search" onsubmit="return false;">
-        <label for="busca-tuss" class="field-label">
-          Digite ou cole o código TUSS
-          <span class="kbd-hint" aria-hidden="true">Atalho: <kbd>Ctrl</kbd>+<kbd>K</kbd> ou <kbd>/</kbd></span>
-        </label>
-        <div class="input-wrap">
+  <main class="shell workspace">
+    <!-- Barra de Comando / Busca -->
+    <section class="command-stage" aria-label="Consulta por código TUSS">
+      <form id="search-form" role="search" onsubmit="return false;">
+        <div class="command-top">
+          <label for="busca-tuss" class="command-label">
+            <span class="roman-idx" aria-hidden="true">00</span>
+            Código TUSS do Pedido Médico
+          </label>
+          <span class="shortcut-badge" aria-hidden="true">
+            <kbd>Ctrl</kbd>+<kbd>K</kbd> ou <kbd>/</kbd>
+          </span>
+        </div>
+
+        <div class="command-input-box">
+          <svg class="search-hairline-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.35"/>
+            <path d="M16.2 16.2L20.5 20.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+          </svg>
           <input
             id="busca-tuss"
             type="text"
             inputmode="numeric"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Ex.: 40202429 ou 40.901.521"
+            placeholder="40202429"
             aria-describedby="busca-ajuda"
           />
-          <button type="button" id="btn-limpar" class="clear-btn" aria-label="Limpar código" hidden>✕</button>
+          <button type="button" id="btn-limpar" class="clear-trigger" aria-label="Limpar busca" hidden>
+            Limpar
+          </button>
         </div>
-        <p id="busca-ajuda" class="input-help">
-          Mostra Belém e São Bernardo do Campo juntos. Aceita pontos, traços, espaços ou sem zero à esquerda.
-        </p>
+
+        <div class="command-foot">
+          <p id="busca-ajuda" class="command-hint">
+            Consulta unitária por código. Aceita pontos, traços, espaços ou ausência de zeros à esquerda.
+          </p>
+          <div id="recentes-wrap" class="recent-bar" hidden>
+            <span class="recent-title">Recentes:</span>
+            <div id="recentes-list" class="recent-list"></div>
+          </div>
+        </div>
       </form>
     </section>
 
     <div id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <section id="resultado" class="result-area" aria-label="Resultado da consulta">
-      <div class="empty-state" id="empty-state">
-        <h2>Pronto para consultar</h2>
-        <p>Digite o código TUSS do pedido médico para ver na hora o status em <strong>Belém (Matriz)</strong> e <strong>São Bernardo do Campo</strong>, além da equivalência na AMB 92.</p>
-        <div class="quick-examples">
-          <span class="examples-label">Exemplos rápidos:</span>
-          <button type="button" class="chip-btn" data-example="40202429">40202429 (Alerta supervisão)</button>
-          <button type="button" class="chip-btn" data-example="40901521">40901521 (US Ocular)</button>
-          <button type="button" class="chip-btn" data-example="10101039">10101039 (Múltiplos itens)</button>
-          <button type="button" class="chip-btn" data-example="10101012">10101012 (Consulta / AMB 92)</button>
+    <!-- Palco de Resultados -->
+    <section id="resultado" class="dossier-stage" aria-label="Dossiê do código consultado">
+      <div class="standby-panel" id="empty-state">
+        <div class="standby-grid">
+          <div class="standby-intro">
+            <span class="section-tag">Estado de Espera</span>
+            <h2>Digite um código TUSS para abrir o dossiê contratual.</h2>
+            <p>
+              O sistema consulta em paralelo o contrato direto de <strong>Belém (Matriz)</strong>,
+              o contrato de <strong>São Bernardo do Campo</strong> e a tabela de conversão <strong>AMB 92</strong>.
+            </p>
+          </div>
+
+          <div class="standby-samples">
+            <span class="section-tag">Casos de Referência</span>
+            <div class="sample-ledger">
+              <button type="button" class="sample-row" data-example="40202429">
+                <span class="sample-code">40202429</span>
+                <span class="sample-desc">Laringoscopia / alerta da supervisão</span>
+                <span class="sample-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sample-row" data-example="40901521">
+                <span class="sample-code">40901521</span>
+                <span class="sample-desc">US Ocular / regra Urgência vs. Eletivo</span>
+                <span class="sample-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sample-row" data-example="10101039">
+                <span class="sample-code">10101039</span>
+                <span class="sample-desc">Consulta em Pronto Socorro / múltiplos</span>
+                <span class="sample-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sample-row" data-example="10101012">
+                <span class="sample-code">10101012</span>
+                <span class="sample-desc">Consulta em Consultório / AMB 92</span>
+                <span class="sample-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <details class="rules-box">
-      <summary>Regra oficial do Contrato CEMA (resumo rápido)</summary>
-      <ol class="rules-list">
-        <li><strong>Consta na aba da unidade:</strong> confira se a descrição bate com o pedido médico e lance o <strong>código TUSS</strong> normalmente.</li>
-        <li><strong>Não consta na unidade, mas tem AMB 92:</strong> confira a descrição do procedimento no <strong>Livro AMB 92</strong>; se corresponder ao pedido médico, a cobertura está garantida — lance o <strong>código TUSS</strong> normalmente.</li>
-        <li><strong>Não localizado / descrição diverge:</strong> <strong>não dê negativa direta</strong>. Encaminhe o pedido para a supervisão.</li>
-      </ol>
+    <!-- Protocolo Operacional (Accordion Editorial) -->
+    <details class="protocol-drawer">
+      <summary>
+        <span class="protocol-sum-left">
+          <span class="roman-idx" aria-hidden="true">IV</span>
+          Protocolo Oficial de Decisão CEMA
+        </span>
+        <span class="protocol-toggle-label">Ler regra em 3 etapas</span>
+      </summary>
+      <div class="protocol-grid">
+        <div class="protocol-step">
+          <span class="step-num">I.</span>
+          <h3>Consta na Unidade</h3>
+          <p>Se o código estiver listado em Belém ou São Bernardo e o nome conferir com o pedido médico, lance o <strong>código TUSS</strong> normalmente.</p>
+        </div>
+        <div class="protocol-step">
+          <span class="step-num">II.</span>
+          <h3>Equivalência AMB 92</h3>
+          <p>Se não constar na aba da unidade, confira os procedimentos equivalentes no Livro AMB 92. Havendo correspondência com o pedido, lance o <strong>código TUSS</strong>.</p>
+        </div>
+        <div class="protocol-step">
+          <span class="step-num">III.</span>
+          <h3>Sem Negativa Direta</h3>
+          <p>Caso não seja localizado em nenhuma das bases ou a nomenclatura divirja do pedido médico, <strong>encaminhe à supervisão</strong> sem negar diretamente.</p>
+        </div>
+      </div>
     </details>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Uso Interno · Gestão e Integração de Pedidos Médicos</span>
-      <span>Desenvolvido por Fernando Filho · v1.0</span>
+  <footer class="colophon">
+    <div class="shell colophon-inner">
+      <span>Prevent Senior · Gestão e Integração de Pedidos Médicos</span>
+      <span>Uso Interno · Desenvolvido por Fernando Filho · v1.0</span>
     </div>
   </footer>
 
