@@ -3,10 +3,8 @@
 
   const STORAGE_THEME = "cema_theme";
   const STORAGE_FONT = "cema_font";
-  const STORAGE_UNIT = "cema_unit";
 
   let baseDados = null;
-  let unidadeAtual = localStorage.getItem(STORAGE_UNIT) || "b";
 
   const elInput = document.getElementById("busca-tuss");
   const elLimpar = document.getElementById("btn-limpar");
@@ -31,19 +29,6 @@
     });
   }
 
-  function aplicarUnidade(unidade) {
-    unidadeAtual = unidade === "s" ? "s" : "b";
-    localStorage.setItem(STORAGE_UNIT, unidadeAtual);
-    document.querySelectorAll("[data-unit]").forEach((btn) => {
-      const ativo = btn.dataset.unit === unidadeAtual;
-      btn.classList.toggle("is-active", ativo);
-      btn.setAttribute("aria-checked", String(ativo));
-    });
-    if (elInput.value.trim()) {
-      consultar(elInput.value);
-    }
-  }
-
   function normalizarCodigo(valor) {
     const digitos = String(valor || "").replace(/\D/g, "");
     if (!digitos) return "";
@@ -58,6 +43,51 @@
     const div = document.createElement("div");
     div.textContent = texto == null ? "" : String(texto);
     return div.innerHTML;
+  }
+
+  function renderCardUnidade(nomeUnidade, itens, temAmbNoLivro, ehSbc) {
+    let cls = "is-sup";
+    let status = "Não localizado — enviar à supervisão";
+    let orientacao = "Não dê negativa direta. Encaminhe para a supervisão.";
+
+    if (itens.length > 0) {
+      cls = "is-ok";
+      status = "Consta no contrato";
+      orientacao = "Confira se a descrição bate com o pedido médico e lance o código TUSS normalmente.";
+    } else if (temAmbNoLivro) {
+      cls = "is-amb";
+      status = "Liberado se bater com AMB 92";
+      orientacao = "Não está na aba da unidade, mas tem equivalente AMB 92 abaixo. Se o nome do exame no pedido médico bater com algum item da AMB 92, lance o código TUSS normalmente.";
+      if (ehSbc) {
+        orientacao += " (Em SBC, confirmar com a chefia se cirurgias/internações entram via AMB 92.)";
+      }
+    }
+
+    const listaItens = itens.length
+      ? `<ul class="item-list">
+          ${itens
+            .map(
+              (it) => `
+            <li class="item-row">
+              ${it.g ? `<div class="item-meta">${escaparHTML(it.g)}${it.m ? ` · Pacote: ${escaparHTML(it.m)}` : ""}</div>` : ""}
+              <div class="item-desc">${escaparHTML(it.n)}</div>
+            </li>`
+            )
+            .join("")}
+        </ul>`
+      : "";
+
+    return `
+      <div class="unit-card">
+        <div class="unit-card-head ${cls}">
+          <span class="unit-name">${escaparHTML(nomeUnidade)}</span>
+          <span class="unit-status">${escaparHTML(status)}</span>
+        </div>
+        <div class="unit-card-body">
+          <div>${escaparHTML(orientacao)}</div>
+          ${listaItens}
+        </div>
+      </div>`;
   }
 
   function consultar(valorBruto) {
@@ -82,16 +112,13 @@
     }
 
     const reg = baseDados.codigos[codigo];
-    const nomeUnidade = unidadeAtual === "b" ? "Belém (Matriz)" : "São Bernardo do Campo";
-    const outraUnidade = unidadeAtual === "b" ? "s" : "b";
-    const nomeOutra = outraUnidade === "b" ? "Belém (Matriz)" : "São Bernardo do Campo";
 
     if (!reg) {
       elResultado.innerHTML = `
         <article class="result-card">
           <div class="verdict-banner is-sup">
             <span class="verdict-title">NÃO LOCALIZADO NA BASE DO CEMA — ENCAMINHAR À SUPERVISÃO</span>
-            <span class="verdict-sub">Não dê negativa direta. O código ${escaparHTML(codigo)} não consta nas abas do contrato nem no De-Para AMB 92.</span>
+            <span class="verdict-sub">Não dê negativa direta. O código ${escaparHTML(codigo)} não consta em Belém, nem em São Bernardo, nem no De-Para AMB 92.</span>
           </div>
           <div class="result-body">
             <div class="code-header">
@@ -106,67 +133,25 @@
       return;
     }
 
-    const itensUnidade = reg[unidadeAtual] || [];
-    const itensOutra = reg[outraUnidade] || [];
+    const itensBelem = reg.b || [];
+    const itensSbc = reg.s || [];
     const ambs = reg.a || [];
     const temAmbNoLivro = ambs.some((a) => a.l);
-
-    let classeVeredicto = "is-sup";
-    let tituloVeredicto = "NÃO LOCALIZADO — ENCAMINHAR À SUPERVISÃO";
-    let subVeredicto = "Não dê negativa direta. Encaminhe o pedido para a supervisão.";
-
-    if (itensUnidade.length > 0) {
-      classeVeredicto = "is-ok";
-      tituloVeredicto = `CONSTA NO CONTRATO — ${nomeUnidade.toUpperCase()}`;
-      subVeredicto = "Confira a descrição abaixo com o pedido médico e lance o código TUSS normalmente.";
-    } else if (temAmbNoLivro) {
-      classeVeredicto = "is-amb";
-      tituloVeredicto = `NÃO CONSTA NA ABA DE ${nomeUnidade.toUpperCase()}, MAS TEM AMB 92`;
-      subVeredicto = "Confira o procedimento da AMB 92 abaixo com o pedido médico; se corresponder, lance o código TUSS normalmente.";
-      if (unidadeAtual === "s") {
-        subVeredicto += " (Em SBC, confirme com a supervisão se cirurgias/internações entram via AMB 92.)";
-      }
-    }
 
     const blocoAlerta = reg.v
       ? `<div class="alert-banner" role="alert">ATENÇÃO DA SUPERVISÃO: ${escaparHTML(reg.v)}</div>`
       : "";
 
-    const htmlUnidade = itensUnidade.length
-      ? `<div class="detail-block">
-          <h3>Registro na aba ${escaparHTML(nomeUnidade)} (${itensUnidade.length})</h3>
-          <ul class="item-list">
-            ${itensUnidade
-              .map(
-                (it) => `
-              <li class="item-row">
-                ${it.g ? `<div class="item-meta">${escaparHTML(it.g)}${it.m ? ` · Pacote: ${escaparHTML(it.m)}` : ""}</div>` : ""}
-                <div class="item-desc">${escaparHTML(it.n)}</div>
-              </li>`
-              )
-              .join("")}
-          </ul>
-          ${
-            itensOutra.length > 0
-              ? `<p class="other-unit-note">Também consta em ${escaparHTML(nomeOutra)} (${itensOutra.length} registro${itensOutra.length > 1 ? "s" : ""}).</p>`
-              : `<p class="other-unit-note">Não consta diretamente na aba de ${escaparHTML(nomeOutra)}.</p>`
-          }
-        </div>`
-      : `<div class="detail-block">
-          <h3>Registro nas abas das unidades</h3>
-          <p class="other-unit-note">
-            Não consta diretamente na aba de <strong>${escaparHTML(nomeUnidade)}</strong>.
-            ${
-              itensOutra.length > 0
-                ? `Consta diretamente em <strong>${escaparHTML(nomeOutra)}</strong> (${itensOutra.length} registro${itensOutra.length > 1 ? "s" : ""}).`
-                : `Também não consta diretamente em ${escaparHTML(nomeOutra)}.`
-            }
-          </p>
-        </div>`;
+    const cardBelem = renderCardUnidade("Belém (Matriz)", itensBelem, temAmbNoLivro, false);
+    const cardSbc = renderCardUnidade("São Bernardo do Campo", itensSbc, temAmbNoLivro, true);
 
     const htmlAmb = ambs.length
       ? `<div class="detail-block">
-          <h3>Conversão AMB 92 (${ambs.length})</h3>
+          <h3>Equivalência na tabela AMB 92 (${ambs.length} ${ambs.length === 1 ? "opção" : "opções"})</h3>
+          <p class="amb-guide">
+            <strong>Como usar:</strong> confira se o exame escrito no pedido médico corresponde a ${ambs.length === 1 ? "esta descrição" : "uma destas descrições"} da AMB 92.
+            Se corresponder, <strong>lance no sistema o código TUSS ${escaparHTML(codigo)}</strong> (nunca lance o código AMB 92).
+          </p>
           <ul class="item-list">
             ${ambs
               .map(
@@ -182,27 +167,31 @@
           </ul>
         </div>`
       : `<div class="detail-block">
-          <h3>Conversão AMB 92</h3>
+          <h3>Equivalência na tabela AMB 92</h3>
           <p class="other-unit-note">Sem correspondência na tabela De-Para AMB 92.</p>
         </div>`;
 
     elResultado.innerHTML = `
       <article class="result-card">
-        <div class="verdict-banner ${classeVeredicto}">
-          <span class="verdict-title">${escaparHTML(tituloVeredicto)}</span>
-          <span class="verdict-sub">${escaparHTML(subVeredicto)}</span>
-        </div>
         ${blocoAlerta}
         <div class="result-body">
           <div class="code-header">
             <div>
-              <span class="code-label">Código TUSS</span>
+              <span class="code-label">Código TUSS para lançar no sistema</span>
               <span class="code-value">${escaparHTML(codigo)}</span>
-              <button type="button" class="copy-btn" id="btn-copiar" data-copy="${escaparHTML(codigo)}">Copiar código</button>
+              <button type="button" class="copy-btn" id="btn-copiar" data-copy="${escaparHTML(codigo)}">Copiar TUSS</button>
               <p class="tuss-name">${escaparHTML(reg.n)}</p>
             </div>
           </div>
-          ${htmlUnidade}
+
+          <div class="detail-block">
+            <h3>Status nas duas unidades do CEMA</h3>
+            <div class="units-grid">
+              ${cardBelem}
+              ${cardSbc}
+            </div>
+          </div>
+
           ${htmlAmb}
         </div>
       </article>`;
@@ -214,7 +203,7 @@
           await navigator.clipboard.writeText(codigo);
           btnCopiar.textContent = "Copiado!";
           setTimeout(() => {
-            btnCopiar.textContent = "Copiar código";
+            btnCopiar.textContent = "Copiar TUSS";
           }, 1500);
         } catch {
           btnCopiar.textContent = codigo;
@@ -222,7 +211,9 @@
       });
     }
 
-    elSrStatus.textContent = `${codigo}: ${tituloVeredicto}. ${reg.n}`;
+    const sBelem = itensBelem.length ? "Consta em Belém" : temAmbNoLivro ? "Belém via AMB 92" : "Belém supervisão";
+    const sSbc = itensSbc.length ? "Consta em SBC" : temAmbNoLivro ? "SBC via AMB 92" : "SBC supervisão";
+    elSrStatus.textContent = `${codigo}, ${reg.n}. ${sBelem}. ${sSbc}.`;
   }
 
   function vincularExemplos() {
@@ -240,9 +231,6 @@
   });
   document.querySelectorAll("[data-set-font]").forEach((btn) => {
     btn.addEventListener("click", () => aplicarFonte(btn.dataset.setFont));
-  });
-  document.querySelectorAll("[data-unit]").forEach((btn) => {
-    btn.addEventListener("click", () => aplicarUnidade(btn.dataset.unit));
   });
 
   elInput.addEventListener("input", () => consultar(elInput.value));
@@ -265,7 +253,6 @@
 
   aplicarTema(localStorage.getItem(STORAGE_THEME) || "light");
   aplicarFonte(localStorage.getItem(STORAGE_FONT) || "100");
-  aplicarUnidade(unidadeAtual);
   vincularExemplos();
 
   fetch("data.json")

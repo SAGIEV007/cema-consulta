@@ -514,6 +514,72 @@ kbd {
   font-weight: 600;
 }
 
+.units-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.85rem;
+}
+
+.unit-card {
+  border: 1.5px solid var(--border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+}
+.unit-card-head {
+  padding: 0.75rem 0.95rem;
+  border-bottom: 1px solid var(--border);
+}
+.unit-card-head.is-ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border-bottom-color: var(--ok-border);
+}
+.unit-card-head.is-amb {
+  background: var(--amb-bg);
+  color: var(--amb-text);
+  border-bottom-color: var(--amb-border);
+}
+.unit-card-head.is-sup {
+  background: var(--sup-bg);
+  color: var(--sup-text);
+  border-bottom-color: var(--sup-border);
+}
+.unit-name {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+  margin-bottom: 0.2rem;
+}
+.unit-status {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.unit-card-body {
+  padding: 0.85rem 0.95rem;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.amb-guide {
+  margin: 0 0 0.65rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--amb-bg);
+  color: var(--amb-text);
+  border: 1px solid var(--amb-border);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 .detail-block {
   border-top: 1px solid var(--border);
   padding-top: 1rem;

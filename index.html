@@ -45,21 +45,9 @@
 
   <main class="container main-content">
     <section class="search-panel" aria-label="Consulta por código TUSS">
-      <div class="unit-row">
-        <span class="field-label" id="unit-label">1. Unidade do atendimento</span>
-        <div class="unit-switch" role="radiogroup" aria-labelledby="unit-label">
-          <button type="button" class="unit-btn is-active" role="radio" aria-checked="true" data-unit="b">
-            Belém (Matriz)
-          </button>
-          <button type="button" class="unit-btn" role="radio" aria-checked="false" data-unit="s">
-            São Bernardo do Campo
-          </button>
-        </div>
-      </div>
-
       <form class="search-form" id="search-form" role="search" onsubmit="return false;">
         <label for="busca-tuss" class="field-label">
-          2. Digite ou cole o código TUSS
+          Digite ou cole o código TUSS
           <span class="kbd-hint" aria-hidden="true">Atalho: <kbd>Ctrl</kbd>+<kbd>K</kbd> ou <kbd>/</kbd></span>
         </label>
         <div class="input-wrap">
@@ -75,7 +63,7 @@
           <button type="button" id="btn-limpar" class="clear-btn" aria-label="Limpar código" hidden>✕</button>
         </div>
         <p id="busca-ajuda" class="input-help">
-          Aceita código com pontos, traços, espaços ou sem zero à esquerda. Busca 1 código por vez.
+          Mostra Belém e São Bernardo do Campo juntos. Aceita pontos, traços, espaços ou sem zero à esquerda.
         </p>
       </form>
     </section>
@@ -85,7 +73,7 @@
     <section id="resultado" class="result-area" aria-label="Resultado da consulta">
       <div class="empty-state" id="empty-state">
         <h2>Pronto para consultar</h2>
-        <p>Selecione a unidade acima e digite o código TUSS do pedido médico para ver se consta no contrato, se tem equivalência na AMB 92 ou se deve ser encaminhado à supervisão.</p>
+        <p>Digite o código TUSS do pedido médico para ver na hora o status em <strong>Belém (Matriz)</strong> e <strong>São Bernardo do Campo</strong>, além da equivalência na AMB 92.</p>
         <div class="quick-examples">
           <span class="examples-label">Exemplos rápidos:</span>
           <button type="button" class="chip-btn" data-example="40202429">40202429 (Alerta supervisão)</button>
