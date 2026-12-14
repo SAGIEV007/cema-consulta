@@ -400,6 +400,19 @@ function handleModule(body) {
   const tokens = filter ? filter.split(/\s+/).filter(Boolean) : [];
   const idx = getIndex();
 
+  if (kind === "reabilitacao") {
+    const r = DATA.reabilitacao || { regras: [], demais: [], informativo: null };
+    const regras = tokens.length
+      ? r.regras.filter((x) =>
+          matchesAllTokens(norm(`${x.c} ${x.n} ${x.g || ""} ${x.sessoes || ""} ${x.atencao || ""}`), tokens)
+        )
+      : r.regras;
+    const demais = tokens.length
+      ? r.demais.filter((x) => matchesAllTokens(norm(`${x.c} ${x.n}`), tokens))
+      : r.demais;
+    return { kind, regras, demais, informativo: r.informativo };
+  }
+
   if (kind === "lab_list") {
     const lab = idx.labsIndex[slug];
     if (!lab) return { error: "Laboratório não encontrado" };

@@ -18,7 +18,6 @@
   <div class="a11y-strip" role="region" aria-label="Ferramentas de acessibilidade visual">
     <div class="shell a11y-inner">
       <div class="a11y-brand">
-        <span class="monogram" aria-hidden="true">REDE · GID</span>
         <span class="a11y-context">Uso Interno · Gestão e Integração de Pedidos Médicos</span>
       </div>
 
@@ -49,81 +48,68 @@
       </div>
       <div class="masthead-meta-col">
         <p class="masthead-lead">
-          Selecione o laboratório do ticket para conferir estritamente os códigos TUSS liberados no contrato daquele prestador, separados por tipo de exame.
+          Selecione o laboratório do ticket para consultar os códigos TUSS liberados no contrato daquele prestador, separados por tipo de exame.
         </p>
         <div class="ledger-stats" id="meta-stats" aria-label="Resumo das bases">
           Conectando à base segura...
         </div>
       </div>
     </div>
-
-    <nav class="shell nav-tabs" aria-label="Seções principais">
-      <button type="button" class="nav-tab is-active" data-view="lab" aria-current="page">
-        <span class="nav-num">I</span> Consulta por Laboratório
-      </button>
-      <button type="button" class="nav-tab" data-view="tabelas">
-        <span class="nav-num">II</span> Tabelas de Apoio
-      </button>
-      <button type="button" class="nav-tab" data-view="protocolos">
-        <span class="nav-num">III</span> Informativos &amp; FAQ
-      </button>
-    </nav>
   </header>
 
+  <!-- Faixa de Navegação Dedicada de Alto Destaque -->
+  <nav class="primary-nav-bar" aria-label="Seções principais">
+    <div class="shell nav-tabs">
+      <button type="button" class="nav-tab is-active" data-view="lab" aria-current="page">
+        <span class="nav-num">I</span>
+        <span class="nav-label">Consulta por Laboratório</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="reabilitacao">
+        <span class="nav-num">II</span>
+        <span class="nav-label">Reabilitação &amp; Multi</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="tabelas">
+        <span class="nav-num">III</span>
+        <span class="nav-label">Tabelas de Apoio</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="protocolos">
+        <span class="nav-num">IV</span>
+        <span class="nav-label">Informativos &amp; FAQ</span>
+      </button>
+    </div>
+  </nav>
+
   <main class="shell workspace">
-    <!-- Painel de Seleção de Laboratório + Busca (Visão I) -->
+    <!-- Painel de Seleção Única de Laboratório (em chips) + Busca (Visão I) -->
     <section class="command-stage" id="lab-command-stage" aria-label="Seleção de laboratório e busca de código">
-      <!-- Linha 1: Seletor de Laboratório -->
-      <div class="lab-selector-row">
-        <div class="lab-picker-wrap">
-          <span class="command-label" id="lab-picker-label">
-            <span class="roman-idx" aria-hidden="true">01</span>
-            Laboratório / Prestador do Ticket
-          </span>
-          <div class="picker-anchor">
-            <button
-              type="button"
-              id="lab-picker-btn"
-              class="lab-picker-trigger"
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              aria-labelledby="lab-picker-label lab-picker-current"
-            >
-              <span class="picker-main">
-                <strong id="lab-picker-current">Hospital CEMA</strong>
-                <span id="lab-picker-sub" class="picker-sub">Carregando...</span>
-              </span>
-              <span class="picker-caret" aria-hidden="true">Trocar prestador ▾</span>
-            </button>
+      <div class="lab-header-row">
+        <span class="command-label">
+          <span class="roman-idx" aria-hidden="true">01</span>
+          Laboratório / Prestador do Ticket
+        </span>
+        <input
+          type="text"
+          id="lab-filter-input"
+          class="lab-mini-filter"
+          placeholder="Filtrar laboratório (ex.: Lavoisier, RJ, SP)..."
+          aria-label="Filtrar botões de laboratório"
+        />
+      </div>
 
-            <div id="lab-dropdown" class="lab-dropdown" role="region" aria-label="Lista de laboratórios" hidden>
-              <div class="dropdown-search-wrap">
-                <input
-                  type="text"
-                  id="lab-search-input"
-                  class="dropdown-search"
-                  placeholder="Filtrar laboratório (ex.: Lavoisier, CDB, RJ, SP)..."
-                  aria-label="Filtrar laboratório"
-                />
-              </div>
-              <div id="lab-listbox" class="dropdown-list" role="listbox" aria-label="Laboratórios disponíveis"></div>
-            </div>
-          </div>
+      <div id="lab-chips-grid" class="lab-chips-grid" role="radiogroup" aria-label="Selecione o laboratório"></div>
+
+      <div class="lab-active-bar">
+        <div class="lab-active-info">
+          <strong id="lab-active-name">Hospital CEMA</strong>
+          <span id="lab-active-sub" class="picker-sub">Carregando...</span>
         </div>
-
-        <div class="quick-labs-wrap" aria-label="Atalhos de laboratórios frequentes">
-          <span class="recent-title">Principais:</span>
-          <div id="quick-labs" class="quick-labs-list"></div>
+        <div id="lab-sections-bar" class="lab-sections-inline" hidden>
+          <span class="recent-title">Escopo:</span>
+          <div id="lab-sections-list" class="section-pills" role="group" aria-label="Filtrar categoria dentro do laboratório"></div>
         </div>
       </div>
 
-      <!-- Filtros de Categoria dentro do Lab selecionado (ex: Sangue vs Imagem) -->
-      <div id="lab-sections-bar" class="lab-sections-bar" hidden>
-        <span class="recent-title">Escopo:</span>
-        <div id="lab-sections-list" class="section-pills" role="group" aria-label="Filtrar categoria dentro do laboratório"></div>
-      </div>
-
-      <!-- Linha 2: Campo de Busca Estrito no Lab -->
+      <!-- Campo de Busca Estrito no Lab -->
       <form id="search-form" role="search" onsubmit="return false;" class="lab-search-form">
         <div class="command-top">
           <label for="busca-principal" class="command-label" id="busca-label">
@@ -174,7 +160,7 @@
   <footer class="colophon">
     <div class="shell colophon-inner">
       <span>Prevent Senior · Gestão e Integração de Pedidos Médicos</span>
-      <span>Uso Interno · Desenvolvido por Fernando Filho · v3.0</span>
+      <span>Uso Interno · Desenvolvido por Fernando Filho · v4.0</span>
     </div>
   </footer>
 
