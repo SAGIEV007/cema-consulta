@@ -3,7 +3,7 @@ import { DATA } from "./index_data.js";
 const DEFAULT_SECRET = "cema-gid-edge-hmac-2026-protect";
 const TOKEN_TTL_MS = 20 * 60 * 1000;
 const RATE_WINDOW_MS = 60 * 1000;
-const RATE_MAX = 120;
+const RATE_MAX = 150;
 
 const rateBuckets = new Map();
 let searchIndex = null;
@@ -16,28 +16,51 @@ function norm(s) {
     .trim();
 }
 
+function matchesAllTokens(haystack, tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    if (!haystack.includes(tokens[i])) return false;
+  }
+  return true;
+}
+
 function getIndex() {
   if (searchIndex) return searchIndex;
 
   const faqById = new Map(DATA.faq.map((f) => [f.id, f]));
   const infBySlug = new Map(DATA.informativos.map((i) => [i.slug, i]));
 
-  const codList = Object.entries(DATA.codigos).map(([code, reg]) => {
+  // Índice pré-normalizado por laboratório da Rede Credenciada
+  const labsIndex = {};
+  for (const [slug, lab] of Object.entries(DATA.labs)) {
+    const byCode = new Map();
+    const itemsNorm = lab.itens.map((it) => {
+      if (!byCode.has(it.c)) byCode.set(it.c, []);
+      byCode.get(it.c).push(it);
+      const apoio = DATA.codigos[it.c];
+      const sinTxt = apoio?.sin ? apoio.sin.map((x) => x.s).join(" ") : "";
+      const cockTxt = apoio?.k ? apoio.k.join(" ") : "";
+      return {
+        ...it,
+        search: norm(`${it.c} ${it.n} ${it.s} ${sinTxt} ${cockTxt}`),
+      };
+    });
+    labsIndex[slug] = { ...lab, byCode, itemsNorm };
+  }
+
+  // Índice pré-normalizado apenas de códigos do CEMA
+  const cemaList = [];
+  for (const [code, reg] of Object.entries(DATA.codigos)) {
+    if (!(reg.b || reg.s || reg.a)) continue;
     const parts = [code, reg.n || ""];
     if (reg.k) parts.push(...reg.k);
     if (reg.sin) parts.push(...reg.sin.map((x) => `${x.e} ${x.s}`));
-    if (reg.t) parts.push(...reg.t.map((x) => `${x.titulo} ${x.desc}`));
     if (reg.b) parts.push(...reg.b.map((x) => x.n));
     if (reg.s) parts.push(...reg.s.map((x) => x.n));
-    return { code, reg, search: norm(parts.join(" ")) };
-  });
+    if (reg.a) parts.push(...reg.a.map((x) => `${x.c} ${x.d}`));
+    cemaList.push({ code, reg, search: norm(parts.join(" ")) });
+  }
 
-  const siglasNorm = DATA.siglas.map((x) => ({
-    ...x,
-    ns: norm(x.s),
-    nd: norm(x.d),
-  }));
-
+  const siglasNorm = DATA.siglas.map((x) => ({ ...x, ns: norm(x.s), nd: norm(x.d) }));
   const tabelasNorm = DATA.tabelas.map((t) => ({
     ...t,
     nt: norm(t.titulo),
@@ -47,18 +70,13 @@ function getIndex() {
       search: norm(`${it.c} ${it.n} ${it.g || ""} ${it.x || ""}`),
     })),
   }));
-
-  const faqNorm = DATA.faq.map((f) => ({
-    ...f,
-    search: norm(`${f.q} ${f.a}`),
-  }));
-
+  const faqNorm = DATA.faq.map((f) => ({ ...f, search: norm(`${f.q} ${f.a}`) }));
   const infNorm = DATA.informativos.map((i) => ({
     ...i,
     search: norm(`${i.titulo} ${i.categoria} ${i.paragrafos.join(" ")}`),
   }));
 
-  searchIndex = { faqById, infBySlug, codList, siglasNorm, tabelasNorm, faqNorm, infNorm };
+  searchIndex = { faqById, infBySlug, labsIndex, cemaList, siglasNorm, tabelasNorm, faqNorm, infNorm };
   return searchIndex;
 }
 
@@ -117,17 +135,12 @@ function isSameOrigin(request, url) {
     }
     return false;
   }
-  if (referer) {
-    return referer.startsWith(url.origin);
-  }
+  if (referer) return referer.startsWith(url.origin);
   return request.method === "GET";
 }
 
 function checkRateLimit(request) {
-  const ip =
-    request.headers.get("CF-Connecting-IP") ||
-    request.headers.get("X-Forwarded-For") ||
-    "local";
+  const ip = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "local";
   const now = Date.now();
   let bucket = rateBuckets.get(ip);
   if (!bucket || now > bucket.reset) {
@@ -155,31 +168,18 @@ function jsonResp(data, status = 200) {
   });
 }
 
-function buildDossier(code) {
+function getApoioContext(code) {
   const reg = DATA.codigos[code];
-  if (!reg) return null;
   const idx = getIndex();
-
+  if (!reg) return null;
   const faqs = (reg.fq || []).map((id) => idx.faqById.get(id)).filter(Boolean);
   const infs = (reg.inf || [])
     .map((slug) => idx.infBySlug.get(slug))
     .filter(Boolean)
     .map(({ slug, titulo, categoria, resumo }) => ({ slug, titulo, categoria, resumo }));
-
-  const temCema = Boolean(reg.b || reg.s || reg.a || reg.v);
-
   return {
-    code,
     nome: reg.n || "",
     cockpit: reg.k || [],
-    cema: temCema
-      ? {
-          b: reg.b || [],
-          s: reg.s || [],
-          a: reg.a || [],
-          v: reg.v || "",
-        }
-      : null,
     especiais: reg.t || [],
     sinonimos: reg.sin || [],
     faqs,
@@ -187,102 +187,174 @@ function buildDossier(code) {
   };
 }
 
-function matchesAllTokens(haystack, tokens) {
-  for (let i = 0; i < tokens.length; i++) {
-    if (!haystack.includes(tokens[i])) return false;
+function queryCema(qRaw, digitsOnly) {
+  const idx = getIndex();
+  if (/^\d{4,8}$/.test(digitsOnly)) {
+    let code = digitsOnly;
+    if (digitsOnly.length < 8) {
+      const padded = digitsOnly.padStart(8, "0");
+      if (DATA.codigos[padded] && (DATA.codigos[padded].b || DATA.codigos[padded].s || DATA.codigos[padded].a)) {
+        code = padded;
+      }
+    }
+    if (code.length === 8) {
+      const reg = DATA.codigos[code];
+      const temCema = reg && (reg.b || reg.s || reg.a || reg.v);
+      const apoio = getApoioContext(code);
+      if (temCema) {
+        return {
+          type: "cema_result",
+          found: true,
+          code,
+          nome: reg.n || "",
+          cema: { b: reg.b || [], s: reg.s || [], a: reg.a || [], v: reg.v || "" },
+          apoio,
+        };
+      }
+      return {
+        type: "cema_result",
+        found: false,
+        code,
+        nome: apoio?.nome || "",
+        cema: null,
+        apoio,
+      };
+    }
+
+    const suggestions = [];
+    for (const item of idx.cemaList) {
+      if (item.code.startsWith(digitsOnly) || item.code.includes(digitsOnly)) {
+        suggestions.push({
+          code: item.code,
+          nome: item.reg.n || "",
+          em_belem: Boolean(item.reg.b),
+          em_sbc: Boolean(item.reg.s),
+        });
+        if (suggestions.length >= 15) break;
+      }
+    }
+    return { type: "lab_partial", lab: "cema", digits: digitsOnly, suggestions };
   }
-  return true;
+
+  const qNorm = norm(qRaw);
+  const tokens = qNorm.split(/\s+/).filter(Boolean);
+  const matches = [];
+  for (const item of idx.cemaList) {
+    if (matchesAllTokens(item.search, tokens)) {
+      let score = 0;
+      if (item.reg.b || item.reg.s) score += 5;
+      if (norm(item.reg.n || "").includes(qNorm)) score += 3;
+      matches.push({
+        code: item.code,
+        nome: item.reg.n || "",
+        secao: item.reg.b && item.reg.s ? "Belém & SBC" : item.reg.b ? "Belém" : item.reg.s ? "SBC" : "Via AMB 92",
+        score,
+      });
+    }
+  }
+  matches.sort((a, b) => b.score - a.score);
+  return { type: "lab_search", lab: "cema", lab_nome: "Hospital CEMA", q: qRaw, matches: matches.slice(0, 20) };
 }
 
-function handleQuery(body) {
-  const qRaw = String(body?.q || "").trim();
-  const scope = String(body?.scope || "all");
-  if (!qRaw) return { type: "empty" };
-
+function queryLab(labSlug, section, qRaw) {
   const idx = getIndex();
   const digitsOnly = qRaw.replace(/[\s.\-\/]/g, "");
 
-  // Consulta por código numérico
-  if (/^\d{4,8}$/.test(digitsOnly)) {
-    let exactCode = digitsOnly;
-    if (digitsOnly.length < 8) {
-      const padded = digitsOnly.padStart(8, "0");
-      if (DATA.codigos[padded]) exactCode = padded;
-    }
-
-    if (exactCode.length === 8) {
-      const dossier = buildDossier(exactCode);
-      if (dossier) {
-        if (scope === "cema" && !dossier.cema) {
-          return { type: "not_found_cema", code: exactCode, dossier };
-        }
-        return { type: "dossier", code: exactCode, dossier };
-      }
-      return { type: "not_found", code: exactCode };
-    }
-
-    // Código parcial: sugestões rápidas
-    const partial = [];
-    for (const item of idx.codList) {
-      if (item.code.startsWith(digitsOnly) || item.code.includes(digitsOnly)) {
-        partial.push({
-          code: item.code,
-          nome: item.reg.n || "",
-          em_cema: Boolean(item.reg.b || item.reg.s || item.reg.a),
-          especiais: (item.reg.t || []).length,
-        });
-        if (partial.length >= 12) break;
-      }
-    }
-    return { type: "partial_code", digits: digitsOnly, suggestions: partial };
+  if (labSlug === "cema") {
+    return queryCema(qRaw, digitsOnly);
   }
 
-  // Busca textual unificada (sigla, exame, sinônimo, dúvida ou informativo)
+  const lab = idx.labsIndex[labSlug];
+  if (!lab) return { error: "Laboratório não encontrado" };
+
+  const secFilter = section && section !== "all" ? section : null;
+  const infsLab = (lab.informativos || [])
+    .map((s) => idx.infBySlug.get(s))
+    .filter(Boolean)
+    .map(({ slug, titulo, categoria, resumo }) => ({ slug, titulo, categoria, resumo }));
+
+  // Busca por código TUSS dentro do laboratório selecionado
+  if (/^\d{4,8}$/.test(digitsOnly)) {
+    let code = digitsOnly;
+    if (digitsOnly.length < 8) {
+      const padded = digitsOnly.padStart(8, "0");
+      if (lab.byCode.has(padded) || DATA.codigos[padded]) code = padded;
+    }
+
+    if (code.length === 8) {
+      const rawMatches = lab.byCode.get(code) || [];
+      const filteredMatches = secFilter ? rawMatches.filter((m) => m.s === secFilter) : rawMatches;
+      const apoio = getApoioContext(code);
+      return {
+        type: "lab_result",
+        found: filteredMatches.length > 0,
+        code,
+        lab: {
+          slug: lab.slug,
+          nome: lab.nome,
+          secoes: lab.secoes,
+          unidades: lab.unidades,
+          informativos: infsLab,
+        },
+        section: secFilter || "all",
+        matches: filteredMatches,
+        other_sections: secFilter ? rawMatches.filter((m) => m.s !== secFilter) : [],
+        apoio,
+      };
+    }
+
+    // Código parcial dentro do laboratório
+    const suggestions = [];
+    const seen = new Set();
+    for (const it of lab.itemsNorm) {
+      if (secFilter && it.s !== secFilter) continue;
+      if ((it.c.startsWith(digitsOnly) || it.c.includes(digitsOnly)) && !seen.has(it.c)) {
+        seen.add(it.c);
+        suggestions.push({ code: it.c, nome: it.n, secao: it.s });
+        if (suggestions.length >= 15) break;
+      }
+    }
+    return { type: "lab_partial", lab: lab.slug, lab_nome: lab.nome, digits: digitsOnly, suggestions };
+  }
+
+  // Busca por nome/sinônimo estritamente dentro do laboratório selecionado
+  const qNorm = norm(qRaw);
+  const tokens = qNorm.split(/\s+/).filter(Boolean);
+  const matches = [];
+  const seen = new Set();
+  for (const it of lab.itemsNorm) {
+    if (secFilter && it.s !== secFilter) continue;
+    if (matchesAllTokens(it.search, tokens)) {
+      const key = `${it.c}|${it.s}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      matches.push({ code: it.c, nome: it.n, secao: it.s });
+      if (matches.length >= 25) break;
+    }
+  }
+  return { type: "lab_search", lab: lab.slug, lab_nome: lab.nome, q: qRaw, matches };
+}
+
+function queryApoioOuProtocolos(scope, qRaw) {
+  const idx = getIndex();
   const qNorm = norm(qRaw);
   const tokens = qNorm.split(/\s+/).filter(Boolean);
   if (!tokens.length) return { type: "empty" };
 
-  const siglas = [];
-  if (scope === "all" || scope === "tabelas") {
-    for (const s of idx.siglasNorm) {
-      if (s.ns === qNorm || matchesAllTokens(`${s.ns} ${s.nd}`, tokens)) {
-        siglas.push({ s: s.s, d: s.d, exact: s.ns === qNorm });
-      }
-    }
-    siglas.sort((a, b) => Number(b.exact) - Number(a.exact));
-  }
-
-  const codigos = [];
-  if (scope === "all" || scope === "tabelas" || scope === "cema") {
-    for (const item of idx.codList) {
-      if (scope === "cema" && !(item.reg.b || item.reg.s || item.reg.a)) continue;
-      if (matchesAllTokens(item.search, tokens)) {
-        let score = 0;
-        if (item.reg.k && item.reg.k.some((kn) => norm(kn).includes(qNorm))) score += 4;
-        if (norm(item.reg.n || "").includes(qNorm)) score += 3;
-        if (item.reg.sin && item.reg.sin.some((sn) => norm(sn.s).includes(qNorm))) score += 5;
-        if (item.reg.b || item.reg.s) score += 2;
-        if (item.reg.t) score += 2;
-        codigos.push({
-          code: item.code,
-          nome: item.reg.n || "",
-          cockpit: item.reg.k ? item.reg.k[0] : "",
-          sinonimo: item.reg.sin ? item.reg.sin.map((x) => x.s).join(", ") : "",
-          em_belem: Boolean(item.reg.b),
-          em_sbc: Boolean(item.reg.s),
-          especiais: (item.reg.t || []).map((x) => x.titulo),
-          score,
-        });
-      }
-    }
-    codigos.sort((a, b) => b.score - a.score);
-  }
-
-  const tabelas = [];
-  if (scope === "all" || scope === "tabelas") {
+  if (scope === "tabelas") {
+    const siglas = idx.siglasNorm
+      .filter((s) => s.ns === qNorm || matchesAllTokens(`${s.ns} ${s.nd}`, tokens))
+      .slice(0, 12)
+      .map(({ s, d }) => ({ s, d }));
+    const tabelas = [];
     for (const t of idx.tabelasNorm) {
       if (matchesAllTokens(t.nt, tokens)) {
         tabelas.push({ slug: t.slug, titulo: t.titulo, match: "Título da tabela", count: t.itens.length });
+        continue;
+      }
+      const itemHit = t.itensNorm.find((x) => matchesAllTokens(x.search, tokens));
+      if (itemHit) {
+        tabelas.push({ slug: t.slug, titulo: t.titulo, match: `${itemHit.c} — ${itemHit.n}`, count: t.itens.length });
         continue;
       }
       const notaHit = t.notasNorm.find((n) => matchesAllTokens(n.n, tokens));
@@ -290,54 +362,54 @@ function handleQuery(body) {
         tabelas.push({ slug: t.slug, titulo: t.titulo, match: notaHit.text.slice(0, 160), count: t.itens.length });
       }
     }
+    return { type: "support_search", q: qRaw, siglas, tabelas: tabelas.slice(0, 12) };
   }
 
-  const faq = [];
-  if (scope === "all" || scope === "protocolos") {
-    for (const f of idx.faqNorm) {
-      if (matchesAllTokens(f.search, tokens)) {
-        faq.push({ id: f.id, q: f.q, a: f.a, codes: f.codes });
-        if (faq.length >= 10) break;
-      }
-    }
-  }
+  const faq = idx.faqNorm
+    .filter((f) => matchesAllTokens(f.search, tokens))
+    .slice(0, 12)
+    .map(({ id, q, a, codes }) => ({ id, q, a, codes }));
 
-  const informativos = [];
-  if (scope === "all" || scope === "protocolos") {
-    for (const inf of idx.infNorm) {
-      if (matchesAllTokens(inf.search, tokens)) {
-        informativos.push({
-          slug: inf.slug,
-          titulo: inf.titulo,
-          categoria: inf.categoria,
-          resumo: inf.resumo,
-          codes: inf.codes,
-        });
-        if (informativos.length >= 8) break;
-      }
-    }
-  }
+  const informativos = idx.infNorm
+    .filter((i) => matchesAllTokens(i.search, tokens))
+    .slice(0, 10)
+    .map(({ slug, titulo, categoria, resumo, codes }) => ({ slug, titulo, categoria, resumo, codes }));
 
-  return {
-    type: "search",
-    q: qRaw,
-    results: {
-      siglas: siglas.slice(0, 8),
-      codigos: codigos.slice(0, 12),
-      tabelas: tabelas.slice(0, 8),
-      faq,
-      informativos,
-    },
-  };
+  return { type: "protocol_search", q: qRaw, faq, informativos };
+}
+
+function handleQuery(body) {
+  const qRaw = String(body?.q || "").trim();
+  const scope = String(body?.scope || "lab");
+  const lab = String(body?.lab || "cema");
+  const section = String(body?.section || "all");
+  if (!qRaw) return { type: "empty" };
+
+  if (scope === "lab") {
+    return queryLab(lab, section, qRaw);
+  }
+  return queryApoioOuProtocolos(scope, qRaw);
 }
 
 function handleModule(body) {
   const kind = String(body?.kind || "");
   const slug = String(body?.slug || "");
+  const section = String(body?.section || "all");
   const filter = norm(body?.filter || "");
   const page = Math.max(1, parseInt(body?.page || 1, 10) || 1);
   const tokens = filter ? filter.split(/\s+/).filter(Boolean) : [];
   const idx = getIndex();
+
+  if (kind === "lab_list") {
+    const lab = idx.labsIndex[slug];
+    if (!lab) return { error: "Laboratório não encontrado" };
+    let list = section && section !== "all" ? lab.itemsNorm.filter((x) => x.s === section) : lab.itemsNorm;
+    if (tokens.length) list = list.filter((x) => matchesAllTokens(x.search, tokens));
+    const perPage = 40;
+    const pages = Math.max(1, Math.ceil(list.length / perPage));
+    const itens = list.slice((page - 1) * perPage, page * perPage).map(({ c, n, s }) => ({ c, n, s }));
+    return { kind, slug, nome: lab.nome, total: list.length, page, pages, itens };
+  }
 
   if (kind === "siglas") {
     const filtered = tokens.length
@@ -345,8 +417,13 @@ function handleModule(body) {
       : idx.siglasNorm;
     const perPage = 40;
     const pages = Math.max(1, Math.ceil(filtered.length / perPage));
-    const slice = filtered.slice((page - 1) * perPage, page * perPage).map(({ s, d }) => ({ s, d }));
-    return { kind, total: filtered.length, page, pages, itens: slice };
+    return {
+      kind,
+      total: filtered.length,
+      page,
+      pages,
+      itens: filtered.slice((page - 1) * perPage, page * perPage).map(({ s, d }) => ({ s, d })),
+    };
   }
 
   if (kind === "sinonimos") {
@@ -361,9 +438,7 @@ function handleModule(body) {
   if (kind === "tabela") {
     const tab = idx.tabelasNorm.find((t) => t.slug === slug);
     if (!tab) return { error: "Tabela não encontrada" };
-    const filtered = tokens.length
-      ? tab.itensNorm.filter((x) => matchesAllTokens(x.search, tokens))
-      : tab.itensNorm;
+    const filtered = tokens.length ? tab.itensNorm.filter((x) => matchesAllTokens(x.search, tokens)) : tab.itensNorm;
     const perPage = 40;
     const pages = Math.max(1, Math.ceil(filtered.length / perPage));
     const itens = filtered.slice((page - 1) * perPage, page * perPage).map(({ c, n, g, x }) => ({ c, n, g, x }));
@@ -371,9 +446,7 @@ function handleModule(body) {
   }
 
   if (kind === "faq") {
-    const filtered = tokens.length
-      ? idx.faqNorm.filter((f) => matchesAllTokens(f.search, tokens))
-      : idx.faqNorm;
+    const filtered = tokens.length ? idx.faqNorm.filter((f) => matchesAllTokens(f.search, tokens)) : idx.faqNorm;
     const perPage = 30;
     const pages = Math.max(1, Math.ceil(filtered.length / perPage));
     const itens = filtered.slice((page - 1) * perPage, page * perPage).map(({ id, q, a, codes }) => ({ id, q, a, codes }));
@@ -408,7 +481,6 @@ export default {
     const path = url.pathname;
     const secret = env.SIGNING_KEY || DEFAULT_SECRET;
 
-    // Bloqueia acesso direto a dados brutos ou fontes internos
     if (
       path === "/data.json" ||
       path === "/index_data.js" ||
@@ -420,18 +492,15 @@ export default {
     }
 
     if (path === "/api/session" && request.method === "GET") {
-      if (!isSameOrigin(request, url)) {
-        return jsonResp({ error: "Origem não autorizada" }, 403);
-      }
-      if (!checkRateLimit(request)) {
-        return jsonResp({ error: "Limite de requisições excedido" }, 429);
-      }
+      if (!isSameOrigin(request, url)) return jsonResp({ error: "Origem não autorizada" }, 403);
+      if (!checkRateLimit(request)) return jsonResp({ error: "Limite de requisições excedido" }, 429);
       const { token, exp } = await createToken(url.origin, secret);
       return jsonResp({
         token,
         exp,
         meta: DATA.meta,
         modules: {
+          labs: DATA.labs_meta,
           tabelas: DATA.tabelas.map((t) => ({
             slug: t.slug,
             titulo: t.titulo,
@@ -450,15 +519,10 @@ export default {
     }
 
     if ((path === "/api/query" || path === "/api/module") && request.method === "POST") {
-      if (!isSameOrigin(request, url)) {
-        return jsonResp({ error: "Origem não autorizada" }, 403);
-      }
-      if (!checkRateLimit(request)) {
-        return jsonResp({ error: "Limite de requisições excedido" }, 429);
-      }
+      if (!isSameOrigin(request, url)) return jsonResp({ error: "Origem não autorizada" }, 403);
+      if (!checkRateLimit(request)) return jsonResp({ error: "Limite de requisições excedido" }, 429);
       const token = request.headers.get("X-Session-Token") || "";
-      const valid = await verifyToken(token, url.origin, secret);
-      if (!valid) {
+      if (!(await verifyToken(token, url.origin, secret))) {
         return jsonResp({ error: "Sessão expirada ou inválida" }, 403);
       }
       let body;

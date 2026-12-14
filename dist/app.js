@@ -1,293 +1,291 @@
-(()=>{(()=>{"use strict";let x="cema_theme",I="cema_font",A="",k=null,E={tabelas:[],informativos:[]},C="unified",v="fisio-multi",M="faq",S=null,b=[],m=document.getElementById("omnibox"),j=document.getElementById("btn-limpar"),r=document.getElementById("stage"),q=document.getElementById("sr-status"),F=document.getElementById("meta-stats"),_=document.getElementById("command-stage"),D=document.getElementById("recentes-wrap"),N=document.getElementById("recentes-list");function e(a){let s=document.createElement("div");return s.textContent=a==null?"":String(a),s.innerHTML}function H(a){document.documentElement.setAttribute("data-theme",a),localStorage.setItem(x,a),document.querySelectorAll("[data-set-theme]").forEach(s=>{s.setAttribute("aria-pressed",String(s.dataset.setTheme===a))})}function O(a){document.documentElement.setAttribute("data-font",a),localStorage.setItem(I,a),document.querySelectorAll("[data-set-font]").forEach(s=>{s.setAttribute("aria-pressed",String(s.dataset.setFont===a))})}async function L(){let a=await fetch("/api/session",{credentials:"same-origin"});if(!a.ok)throw new Error("Sessão recusada");let s=await a.json();A=s.token,k=s.meta,E=s.modules,E.tabelas.length>0&&!E.tabelas.some(c=>c.slug===v)&&(v=E.tabelas[0].slug);let o=k;F.textContent=`${o.total_codigos.toLocaleString("pt-BR")} CÓDIGOS · ${o.total_tabelas} TABELAS · ${o.total_faq} FAQ · ${o.total_informativos} INFORMATIVOS`}async function w(a,s){A||await L();let o=await fetch(a,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":A},body:JSON.stringify(s)});if(o.status===403&&(await L(),o=await fetch(a,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":A},body:JSON.stringify(s)})),!o.ok)throw new Error(`Erro ${o.status}`);return o.json()}function U(a){let s=b.indexOf(a);s!==-1&&b.splice(s,1),b.unshift(a),b.length>5&&b.pop(),D.hidden=b.length===0,N.innerHTML=b.map(o=>`<button type="button" class="recent-chip" data-open-code="${e(o)}">${e(o)}</button>`).join(""),f(N)}function P(a,s,o,c,l){let p="is-sup",u="Não localizado — enviar à supervisão",i="Não dê negativa direta. Encaminhe o pedido para análise da supervisão.";o.length>0?(p="is-ok",u="Consta no contrato da unidade",i="Confira se a descrição corresponde ao pedido médico e lance o código TUSS normalmente."):c&&(p="is-amb",u="Liberado mediante conferência AMB 92",i="Não consta na aba da unidade, mas possui equivalente no Livro AMB 92 abaixo. Batendo com o pedido médico, lance o código TUSS normalmente.",l&&(i+=" (Em SBC, confirmar com a chefia se cirurgias/internações seguem AMB 92.)"));let n=o.length?`<ul class="ledger-list">
-          ${o.map(d=>`
+(()=>{(()=>{"use strict";let U="cema_theme",D="cema_font",Q="rede_active_lab",w="",L=null,g={labs:[],tabelas:[],informativos:[]},oe="lab",y=localStorage.getItem(Q)||"cema",E="all",S="fisio-multi",N="faq",v=null,f=[],ie=document.getElementById("lab-command-stage"),I=document.getElementById("lab-picker-btn"),le=document.getElementById("lab-picker-current"),ce=document.getElementById("lab-picker-sub"),A=document.getElementById("lab-dropdown"),C=document.getElementById("lab-search-input"),V=document.getElementById("lab-listbox"),z=document.getElementById("quick-labs"),X=document.getElementById("lab-sections-bar"),G=document.getElementById("lab-sections-list"),de=document.getElementById("busca-lab-nome"),p=document.getElementById("busca-principal"),K=document.getElementById("btn-limpar"),d=document.getElementById("stage"),q=document.getElementById("sr-status"),J=document.getElementById("meta-stats"),re=document.getElementById("recentes-wrap"),W=document.getElementById("recentes-list");function t(e){let a=document.createElement("div");return a.textContent=e==null?"":String(e),a.innerHTML}function Y(e){return String(e||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}function Z(e){document.documentElement.setAttribute("data-theme",e),localStorage.setItem(U,e),document.querySelectorAll("[data-set-theme]").forEach(a=>{a.setAttribute("aria-pressed",String(a.dataset.setTheme===e))})}function ee(e){document.documentElement.setAttribute("data-font",e),localStorage.setItem(D,e),document.querySelectorAll("[data-set-font]").forEach(a=>{a.setAttribute("aria-pressed",String(a.dataset.setFont===e))})}function te(){return g.labs.find(e=>e.slug===y)||g.labs[0]||{slug:"cema",nome:"Hospital CEMA",subtitulo:"Belém · São Bernardo · AMB 92",total_codigos:4722,secoes:[],informativos:[],unidades:[]}}async function _(){let e=await fetch("/api/session",{credentials:"same-origin"});if(!e.ok)throw new Error("Sessão recusada");let a=await e.json();w=a.token,L=a.meta,g=a.modules,g.labs.some(o=>o.slug===y)||(y="cema"),g.tabelas.length>0&&!g.tabelas.some(o=>o.slug===S)&&(S=g.tabelas[0].slug);let s=L;J.textContent=`${s.total_labs} LABORATÓRIOS · ${s.total_tabelas} TABELAS DE APOIO · ${s.total_faq} FAQ · ${s.total_informativos} INFORMATIVOS`,R(),M()}async function B(e,a){w||await _();let s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":w},body:JSON.stringify(a)});if(s.status===403&&(await _(),s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":w},body:JSON.stringify(a)})),!s.ok)throw new Error(`Erro ${s.status}`);return s.json()}function H(e=""){let a=Y(e),s=g.labs.filter(o=>!a||Y(`${o.nome} ${o.subtitulo}`).includes(a));V.innerHTML=s.length?s.map(o=>`
+          <button
+            type="button"
+            class="dropdown-opt"
+            role="option"
+            aria-selected="${String(o.slug===y)}"
+            data-select-lab="${t(o.slug)}"
+          >
+            <span class="dropdown-opt-main">
+              <span class="dropdown-opt-name">${t(o.nome)}</span>
+              <span class="dropdown-opt-sub">${t(o.subtitulo)}</span>
+            </span>
+            <span class="dropdown-opt-count">${o.total_codigos.toLocaleString("pt-BR")} TUSS</span>
+          </button>`).join(""):'<div class="dropdown-opt"><span class="dropdown-opt-sub">Nenhum laboratório encontrado.</span></div>',V.querySelectorAll("[data-select-lab]").forEach(o=>{o.addEventListener("click",()=>{ae(o.dataset.selectLab),x()})})}function R(){let e=te();le.textContent=e.nome,ce.textContent=`${e.total_codigos.toLocaleString("pt-BR")} códigos · ${e.subtitulo}`,de.textContent=e.nome,p.placeholder=`Código TUSS ou exame em ${e.nome}...`;let a=g.labs.filter(s=>s.destaque);if(z.innerHTML=a.map(s=>`
+      <button type="button" class="quick-lab-btn ${s.slug===e.slug?"is-active":""}" data-quick-lab="${t(s.slug)}">
+        ${t(s.nome.replace("Hospital ","").replace(" (SP)","").replace(" (RJ)",""))}
+      </button>`).join(""),z.querySelectorAll("[data-quick-lab]").forEach(s=>{s.addEventListener("click",()=>ae(s.dataset.quickLab))}),e.slug!=="cema"&&e.secoes&&e.secoes.length>1){X.hidden=!1;let s=[{key:"all",label:"Todos"},...e.secoes.map(o=>({key:o,label:o}))];G.innerHTML=s.map(o=>`
+        <button type="button" class="sec-pill ${E===o.key?"is-active":""}" data-lab-sec="${t(o.key)}">
+          ${t(o.label)}
+        </button>`).join(""),G.querySelectorAll("[data-lab-sec]").forEach(o=>{o.addEventListener("click",()=>{E=o.dataset.labSec,R(),p.value.trim()?$(p.value):M()})})}else X.hidden=!0,E="all";H(C.value)}function ae(e){y=e,E="all",localStorage.setItem(Q,e),R(),p.value.trim()?$(p.value):M(),p.focus()}function pe(){A.hidden=!1,I.setAttribute("aria-expanded","true"),C.value="",H(""),C.focus()}function x(){A.hidden=!0,I.setAttribute("aria-expanded","false")}function se(e){let a=f.indexOf(e);a!==-1&&f.splice(a,1),f.unshift(e),f.length>5&&f.pop(),re.hidden=f.length===0,W.innerHTML=f.map(s=>`<button type="button" class="recent-chip" data-open-code="${t(s)}">${t(s)}</button>`).join(""),b(W)}function ne(e,a,s,o,n){let u="is-sup",m="Não localizado — enviar à supervisão",i="Não dê negativa direta. Encaminhe o pedido para análise da supervisão.";s.length>0?(u="is-ok",m="Consta no contrato da unidade",i="Confira se a descrição corresponde ao pedido médico e lance o código TUSS normalmente."):o&&(u="is-amb",m="Liberado mediante conferência AMB 92",i="Não consta na aba da unidade, mas possui equivalente no Livro AMB 92 abaixo. Batendo com o pedido médico, lance o código TUSS normalmente.",n&&(i+=" (Em SBC, confirmar com a chefia se cirurgias/internações seguem AMB 92.)"));let c=s.length?`<ul class="ledger-list">
+          ${s.map(r=>`
             <li class="ledger-item">
-              ${d.g?`<div class="ledger-meta">${e(d.g)}${d.m?` · Pacote: ${e(d.m)}`:""}</div>`:""}
-              <div class="ledger-title">${e(d.n)}</div>
+              ${r.g?`<div class="ledger-meta">${t(r.g)}${r.m?` · Pacote: ${t(r.m)}`:""}</div>`:""}
+              <div class="ledger-title">${t(r.n)}</div>
             </li>`).join("")}
         </ul>`:"";return`
-      <section class="unit-column" aria-label="${e(s)}">
-        <div class="unit-verdict ${p}">
-          <span class="unit-label">${e(a)} · ${e(s)}</span>
-          <span class="unit-headline">${e(u)}</span>
+      <section class="unit-column" aria-label="${t(a)}">
+        <div class="unit-verdict ${u}">
+          <span class="unit-label">${t(e)} · ${t(a)}</span>
+          <span class="unit-headline">${t(m)}</span>
         </div>
-        <p class="unit-guidance">${e(i)}</p>
-        ${n}
-      </section>`}function R(a){U(a.code);let s=a.cema,o=s?s.a||[]:[],c=o.some(t=>t.l),l=s&&s.v?`<div class="supervision-alert" role="alert">
-            <span class="alert-kicker">Ressalva da Supervisão · CEMA</span>
-            <span class="alert-body">${e(s.v)}</span>
-          </div>`:"",p=a.cockpit&&a.cockpit.length?`<div class="cockpit-aliases">
-            <strong>Nome no Cockpit &amp; MedCrew:</strong> ${e(a.cockpit.join("  |  "))}
-          </div>`:"",u=s?`<div class="units-dossier">
-          ${P("I","Belém — Matriz",s.b||[],c,!1)}
-          ${P("II","São Bernardo do Campo",s.s||[],c,!0)}
-        </div>
-        <section class="dossier-block" aria-label="Equivalência AMB 92">
-          <div class="block-head">
-            <h3>III · Equivalência na Tabela AMB 92 (CEMA)</h3>
-            <span class="block-count">${o.length} ${o.length===1?"correspondência":"correspondências"}</span>
-          </div>
-          ${o.length?`<p class="amb-rule-callout">
-                  <strong>Regra de lançamento:</strong> confira se o exame no pedido médico corresponde a uma destas descrições da AMB 92.
-                  Se corresponder, <strong>lance no sistema o código TUSS ${e(a.code)}</strong> — nunca lance o código AMB 92.
-                </p>
-                <ul class="ledger-list">
-                  ${o.map(t=>`
-                    <li class="amb-row">
-                      <span class="code-pill">${e(t.c)}</span>
-                      <span>${e(t.d)}</span>
-                    </li>`).join("")}
-                </ul>`:'<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>'}
-        </section>`:"",i=a.especiais&&a.especiais.length?`<section class="dossier-block" aria-label="Tabelas especiais">
+        <p class="unit-guidance">${t(i)}</p>
+        ${c}
+      </section>`}function P(e){if(!e)return"";let a=e.especiais&&e.especiais.length?`<section class="dossier-block">
             <div class="block-head">
-              <h3>Presença em Tabelas Especiais</h3>
-              <span class="block-count">${a.especiais.length} ${a.especiais.length===1?"aba":"abas"}</span>
+              <h3>Observações das Tabelas de Apoio</h3>
+              <span class="block-count">${e.especiais.length}</span>
             </div>
             <ul class="ledger-list">
-              ${a.especiais.map(t=>`
+              ${e.especiais.map(n=>`
                 <li class="ledger-item">
-                  <div class="badge-row">
-                    <button type="button" class="code-pill" data-open-table="${e(t.slug)}">${e(t.titulo)}</button>
-                  </div>
-                  <div class="ledger-title">${e(t.desc)}</div>
-                  ${t.extra?`<div class="ledger-extra">${e(t.extra)}</div>`:""}
+                  <div class="badge-row"><button type="button" class="code-pill" data-open-table="${t(n.slug)}">${t(n.titulo)}</button></div>
+                  <div class="ledger-title">${t(n.desc)}</div>
+                  ${n.extra?`<div class="ledger-extra">${t(n.extra)}</div>`:""}
                 </li>`).join("")}
             </ul>
-          </section>`:"",n=a.sinonimos&&a.sinonimos.length?`<section class="dossier-block" aria-label="Sinônimos">
-            <div class="block-head">
-              <h3>Sinônimos &amp; Nomes Comuns</h3>
-              <span class="block-count">${a.sinonimos.length}</span>
-            </div>
+          </section>`:"",s=e.sinonimos&&e.sinonimos.length?`<section class="dossier-block">
+            <div class="block-head"><h3>Sinônimos</h3></div>
             <ul class="ledger-list">
-              ${a.sinonimos.map(t=>`
-                <li class="ledger-item">
-                  <div class="ledger-title">${e(t.s)}</div>
-                  <div class="ledger-extra">${e(t.e)}</div>
-                </li>`).join("")}
+              ${e.sinonimos.map(n=>`<li class="ledger-item"><div class="ledger-title">${t(n.s)}</div><div class="ledger-extra">${t(n.e)}</div></li>`).join("")}
             </ul>
-          </section>`:"",d=a.faqs&&a.faqs.length||a.informativos&&a.informativos.length?`<section class="dossier-block" aria-label="Protocolos e Dúvidas ligados ao código">
-            <div class="block-head">
-              <h3>Protocolos &amp; Dúvidas Frequentes Relacionadas</h3>
-            </div>
+          </section>`:"",o=e.faqs&&e.faqs.length||e.informativos&&e.informativos.length?`<section class="dossier-block">
+            <div class="block-head"><h3>Protocolos &amp; Dúvidas Relacionadas</h3></div>
             <ul class="ledger-list">
-              ${(a.faqs||[]).map(t=>`
+              ${(e.faqs||[]).map(n=>`<li class="ledger-item"><div class="ledger-meta">FAQ #${t(n.id)}</div><div class="ledger-title">${t(n.q)}</div><div class="ledger-extra">${t(n.a)}</div></li>`).join("")}
+              ${(e.informativos||[]).map(n=>`
                 <li class="ledger-item">
-                  <div class="ledger-meta">FAQ #${e(t.id)}</div>
-                  <div class="ledger-title">${e(t.q)}</div>
-                  <div class="ledger-extra">${e(t.a)}</div>
-                </li>`).join("")}
-              ${(a.informativos||[]).map(t=>`
-                <li class="ledger-item">
-                  <button type="button" class="result-link-btn" data-open-inf="${e(t.slug)}">
-                    <span class="tag-pill">${e(t.categoria)}</span>
-                    <span class="ledger-title">${e(t.titulo)}</span>
-                    <span class="ledger-extra">${e(t.resumo)}</span>
+                  <button type="button" class="result-link-btn" data-open-inf="${t(n.slug)}">
+                    <span class="tag-pill">${t(n.categoria)}</span>
+                    <span class="ledger-title">${t(n.titulo)}</span>
+                    <span class="ledger-extra">${t(n.resumo)}</span>
                   </button>
                 </li>`).join("")}
             </ul>
-          </section>`:"";r.innerHTML=`
+          </section>`:"";return a+s+o}function ue(e){se(e.code);let a=e.cema,s=e.apoio,o=e.nome||s?.nome||"Código não identificado na base";if(!e.found){d.innerHTML=`
+        <article class="dossier-card">
+          <div class="verdict-strip is-sup">
+            <span class="verdict-kicker">Hospital CEMA · Não localizado</span>
+            <span class="verdict-headline">NÃO CONSTA NO CONTRATO DO CEMA</span>
+            <span class="verdict-sub">Não dê negativa direta. O código ${t(e.code)} não consta em Belém, SBC nem no De-Para AMB 92 — encaminhe à supervisão.</span>
+          </div>
+          <div class="dossier-head">
+            <div class="tuss-code-row">
+              <span class="tuss-code-display">${t(e.code)}</span>
+              <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
+            </div>
+            <h2 class="tuss-official-title">${t(o)}</h2>
+            ${s?.cockpit?.length?`<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${t(s.cockpit.join(" | "))}</div>`:""}
+          </div>
+          ${P(s)}
+        </article>`,F(e.code),b(d),q.textContent=`Código ${e.code} não consta no contrato do CEMA.`;return}let n=a.a||[],u=n.some(i=>i.l),m=a.v?`<div class="supervision-alert" role="alert"><span class="alert-kicker">Ressalva da Supervisão · CEMA</span><span class="alert-body">${t(a.v)}</span></div>`:"";d.innerHTML=`
       <article class="dossier-card">
-        ${l}
+        ${m}
         <div class="dossier-head">
-          <span class="section-tag">Dossiê 360° · Código TUSS</span>
+          <span class="section-tag">Hospital CEMA · Código TUSS</span>
           <div class="tuss-code-row">
-            <span class="tuss-code-display">${e(a.code)}</span>
+            <span class="tuss-code-display">${t(e.code)}</span>
             <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
           </div>
-          <h2 class="tuss-official-title">${e(a.nome)}</h2>
-          ${p}
+          <h2 class="tuss-official-title">${t(o)}</h2>
+          ${s?.cockpit?.length?`<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${t(s.cockpit.join(" | "))}</div>`:""}
         </div>
-        ${u}
-        ${i}
+
+        <div class="units-dossier">
+          ${ne("I","Belém — Matriz",a.b||[],u,!1)}
+          ${ne("II","São Bernardo do Campo",a.s||[],u,!0)}
+        </div>
+
+        <section class="dossier-block">
+          <div class="block-head">
+            <h3>III · Equivalência na Tabela AMB 92 (CEMA)</h3>
+            <span class="block-count">${n.length} ${n.length===1?"opção":"opções"}</span>
+          </div>
+          ${n.length?`<p class="amb-rule-callout">
+                  <strong>Regra de lançamento:</strong> confira se o exame do pedido médico corresponde a uma destas descrições da AMB 92.
+                  Se corresponder, <strong>lance no sistema o código TUSS ${t(e.code)}</strong> — nunca lance o código AMB 92.
+                </p>
+                <ul class="ledger-list">
+                  ${n.map(i=>`<li class="amb-row"><span class="code-pill">${t(i.c)}</span><span>${t(i.d)}</span></li>`).join("")}
+                </ul>`:'<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>'}
+        </section>
+        ${P(s)}
+      </article>`,F(e.code),b(d),q.textContent=`CEMA, código ${e.code}, ${o}.`}function me(e){se(e.code);let a=e.lab,s=e.apoio,o=s?.nome||e.matches[0]?.n||"Código não identificado na base ANS",n="";if(e.found){let c=[...new Set(e.matches.map(r=>r.s))].join(" · ");n=`
+        <div class="verdict-strip is-ok">
+          <span class="verdict-kicker">${t(a.nome)} · ${t(c)}</span>
+          <span class="verdict-headline">CONSTA NO CONTRATO DE ${t(a.nome.toUpperCase())}</span>
+          <span class="verdict-sub">Confira a descrição abaixo com o pedido médico e lance o código TUSS ${t(e.code)}.</span>
+        </div>`}else if(e.other_sections&&e.other_sections.length){let c=[...new Set(e.other_sections.map(r=>r.s))].join(", ");n=`
+        <div class="verdict-strip is-amb">
+          <span class="verdict-kicker">${t(a.nome)} · Filtro: ${t(e.section)}</span>
+          <span class="verdict-headline">NÃO CONSTA EM "${t(e.section.toUpperCase())}", MAS CONSTA EM OUTRA CATEGORIA DESTE LAB</span>
+          <span class="verdict-sub">Localizado neste mesmo laboratório em: <strong>${t(c)}</strong>.</span>
+        </div>`}else n=`
+        <div class="verdict-strip is-sup">
+          <span class="verdict-kicker">${t(a.nome)} · Ausente na planilha do prestador</span>
+          <span class="verdict-headline">NÃO CONSTA NO CONTRATO DE ${t(a.nome.toUpperCase())}</span>
+          <span class="verdict-sub">O código ${t(e.code)} não está listado no contrato deste laboratório. Confira as orientações ou encaminhe conforme fluxo do setor.</span>
+        </div>`;let u=e.found?e.matches:e.other_sections||[],m=u.length?`<section class="dossier-block">
+          <div class="block-head">
+            <h3>Registros na Planilha de ${t(a.nome)}</h3>
+            <span class="block-count">${u.length}</span>
+          </div>
+          <ul class="ledger-list">
+            ${u.map(c=>`
+              <li class="ledger-item">
+                <div class="badge-row"><span class="tag-pill">${t(c.s)}</span></div>
+                <div class="ledger-title">${t(c.n)}</div>
+              </li>`).join("")}
+          </ul>
+        </section>`:"",i=a.informativos&&a.informativos.length?`<section class="dossier-block">
+            <div class="block-head"><h3>Informativos Específicos deste Prestador</h3></div>
+            <div>
+              ${a.informativos.map(c=>`
+                <button type="button" class="result-link-btn" data-open-inf="${t(c.slug)}">
+                  <span class="tag-pill">${t(c.categoria)}</span>
+                  <span class="ledger-title">${t(c.titulo)}</span>
+                  <span class="ledger-extra">${t(c.resumo)}</span>
+                </button>`).join("")}
+            </div>
+          </section>`:"";d.innerHTML=`
+      <article class="dossier-card">
         ${n}
-        ${d}
-      </article>`;let g=document.getElementById("btn-copiar");g&&g.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(a.code),g.textContent="Copiado",setTimeout(()=>g.textContent="Copiar TUSS",1500)}catch{g.textContent=a.code}}),f(r),q.textContent=`Código ${a.code}, ${a.nome}.`}function Q(a){let s=a.results,o=s.siglas.length+s.codigos.length+s.tabelas.length+s.faq.length+s.informativos.length;if(!o){r.innerHTML=`
+        <div class="dossier-head">
+          <span class="section-tag">${t(a.nome)} · Código TUSS</span>
+          <div class="tuss-code-row">
+            <span class="tuss-code-display">${t(e.code)}</span>
+            <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
+          </div>
+          <h2 class="tuss-official-title">${t(o)}</h2>
+          ${s?.cockpit?.length?`<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${t(s.cockpit.join(" | "))}</div>`:""}
+        </div>
+        ${m}
+        ${i}
+        ${P(s)}
+      </article>`,F(e.code),b(d),q.textContent=`${a.nome}: código ${e.code} ${e.found?"consta no contrato":"não consta no contrato"}.`}function ge(e){if(!e.matches.length){d.innerHTML=`
         <div class="standby-panel">
-          <span class="section-tag">Sem Resultados</span>
-          <h2>Nenhum registro encontrado para "${e(a.q)}"</h2>
-          <p>Tente buscar pelo código TUSS de 8 dígitos, por uma sigla (ex.: OCT, EAS, HLA) ou por um termo mais curto.</p>
-        </div>`,q.textContent=`Nenhum resultado para ${a.q}.`;return}let c=s.siglas.length?`<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Siglas Encontradas</h3>
-              <span class="block-count">${s.siglas.length}</span>
-            </div>
+          <span class="section-tag">${t(e.lab_nome)}</span>
+          <h2>Nenhum exame encontrado para "${t(e.q)}" neste laboratório</h2>
+          <p>A busca está filtrando apenas os códigos liberados em <strong>${t(e.lab_nome)}</strong>.</p>
+        </div>`;return}d.innerHTML=`
+      <article class="dossier-card">
+        <div class="dossier-block">
+          <div class="block-head">
+            <h3>Exames encontrados em ${t(e.lab_nome)}</h3>
+            <span class="block-count">${e.matches.length} resultados</span>
+          </div>
+          <div>
+            ${e.matches.map(a=>`
+              <button type="button" class="result-link-btn" data-open-code="${t(a.code)}">
+                <div class="badge-row">
+                  <span class="code-pill">${t(a.code)}</span>
+                  ${a.secao?`<span class="tag-pill">${t(a.secao)}</span>`:""}
+                </div>
+                <span class="ledger-title">${t(a.nome)}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+      </article>`,b(d),q.textContent=`${e.matches.length} exames encontrados em ${e.lab_nome}.`}function F(e){let a=document.getElementById("btn-copiar");a&&a.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(e),a.textContent="Copiado",setTimeout(()=>a.textContent="Copiar TUSS",1500)}catch{a.textContent=e}})}function M(){let e=te(),a=e.slug==="cema",s=e.unidades&&e.unidades.length?`<div class="dossier-block" style="padding: 1rem 0 0; margin-top: 1rem;">
+            <div class="block-head"><h3>Unidades &amp; Bairros (${e.unidades.length})</h3></div>
             <ul class="ledger-list">
-              ${s.siglas.map(n=>`
-                <li class="amb-row">
-                  <span class="code-pill">${e(n.s)}</span>
-                  <span>${e(n.d)}</span>
-                </li>`).join("")}
+              ${e.unidades.map(n=>`<li class="ledger-item"><div class="ledger-title">${t(n.b)}</div><div class="ledger-extra">${t(n.p)}</div></li>`).join("")}
             </ul>
+          </div>`:"",o=a?[{c:"40202429",d:"Laringoscopia / alerta da supervisão"},{c:"40901521",d:"US Ocular / Urgência vs. Eletivo"},{c:"10101039",d:"Consulta em Pronto Socorro"},{c:"10101012",d:"Consulta em Consultório / AMB 92"}]:[{q:"hemograma",d:`Buscar "hemograma" em ${e.nome}`},{q:"vitamina",d:`Buscar "vitamina" em ${e.nome}`},{q:"ressonancia",d:`Buscar "ressonancia" em ${e.nome}`},{q:"ultrassom",d:`Buscar "ultrassom" em ${e.nome}`}];d.innerHTML=`
+      <div class="standby-panel">
+        <div class="standby-grid">
+          <div class="standby-intro">
+            <span class="section-tag">Laboratório Selecionado</span>
+            <h2>${t(e.nome)}</h2>
+            <p>
+              Você está consultando estritamente os <strong>${e.total_codigos.toLocaleString("pt-BR")} códigos TUSS</strong>
+              liberados no contrato de <strong>${t(e.nome)}</strong>.
+            </p>
+            ${a?"":'<button type="button" class="browse-lab-btn" id="btn-browse-lab">Ver lista completa deste laboratório</button>'}
+            ${s}
           </div>
-        </article>`:"",l=s.codigos.length?`<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Exames &amp; Códigos TUSS</h3>
-              <span class="block-count">${s.codigos.length} principais</span>
-            </div>
-            <div>
-              ${s.codigos.map(n=>`
-                <button type="button" class="result-link-btn" data-open-code="${e(n.code)}">
-                  <div class="badge-row">
-                    <span class="code-pill">${e(n.code)}</span>
-                    ${n.em_belem?'<span class="tag-pill">CEMA Belém</span>':""}
-                    ${n.em_sbc?'<span class="tag-pill">CEMA SBC</span>':""}
-                    ${n.especiais.slice(0,2).map(d=>`<span class="tag-pill">${e(d)}</span>`).join("")}
-                  </div>
-                  <span class="ledger-title">${e(n.nome)}</span>
-                  ${n.sinonimo?`<span class="ledger-extra">Sinônimos: ${e(n.sinonimo)}</span>`:""}
-                  ${n.cockpit&&n.cockpit!==n.nome?`<span class="ledger-extra">Cockpit/MedCrew: ${e(n.cockpit)}</span>`:""}
-                </button>`).join("")}
+          <div class="standby-samples">
+            <span class="section-tag">Consultas Rápidas em ${t(e.nome)}</span>
+            <div class="sample-ledger">
+              ${o.map(n=>n.c?`<button type="button" class="sample-row" data-open-code="${t(n.c)}"><span class="sample-code">${t(n.c)}</span><span class="sample-desc">${t(n.d)}</span><span class="sample-arrow">→</span></button>`:`<button type="button" class="sample-row" data-query="${t(n.q)}"><span class="sample-code">${t(n.q.toUpperCase())}</span><span class="sample-desc">${t(n.d)}</span><span class="sample-arrow">→</span></button>`).join("")}
             </div>
           </div>
-        </article>`:"",p=s.tabelas.length?`<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Tabelas Especiais Relacionadas</h3>
-              <span class="block-count">${s.tabelas.length}</span>
-            </div>
-            <div>
-              ${s.tabelas.map(n=>`
-                <button type="button" class="result-link-btn" data-open-table="${e(n.slug)}">
-                  <div class="badge-row">
-                    <span class="tag-pill">${e(n.count)} itens</span>
-                  </div>
-                  <span class="ledger-title">${e(n.titulo)}</span>
-                  <span class="ledger-extra">${e(n.match)}</span>
-                </button>`).join("")}
-            </div>
+        </div>
+      </div>`,document.getElementById("btn-browse-lab")?.addEventListener("click",()=>O(e.slug,E,"",1)),b(d)}async function O(e,a="all",s="",o=1){let n=await B("/api/module",{kind:"lab_list",slug:e,section:a,filter:s,page:o});d.innerHTML=`
+      <article class="module-panel">
+        <div class="module-header">
+          <div>
+            <span class="section-tag">Catálogo do Prestador</span>
+            <h2>${t(n.nome)}</h2>
           </div>
-        </article>`:"",u=s.faq.length?`<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Dúvidas Frequentes</h3>
-              <span class="block-count">${s.faq.length}</span>
-            </div>
-            <ul class="ledger-list">
-              ${s.faq.map(n=>`
-                <li class="ledger-item">
-                  <div class="ledger-meta">FAQ #${e(n.id)}</div>
-                  <div class="ledger-title">${e(n.q)}</div>
-                  <div class="ledger-extra">${e(n.a)}</div>
-                </li>`).join("")}
-            </ul>
-          </div>
-        </article>`:"",i=s.informativos.length?`<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Informativos Operacionais</h3>
-              <span class="block-count">${s.informativos.length}</span>
-            </div>
-            <div>
-              ${s.informativos.map(n=>`
-                <button type="button" class="result-link-btn" data-open-inf="${e(n.slug)}">
-                  <span class="tag-pill">${e(n.categoria)}</span>
-                  <span class="ledger-title">${e(n.titulo)}</span>
-                  <span class="ledger-extra">${e(n.resumo)}</span>
-                </button>`).join("")}
-            </div>
-          </div>
-        </article>`:"";r.innerHTML=`<div class="search-results-stack">${c}${l}${p}${i}${u}</div>`,f(r),q.textContent=`${o} resultados encontrados para ${a.q}.`}function B(){C==="cema"?r.innerHTML=`
-        <div class="standby-panel">
-          <div class="standby-grid">
-            <div class="standby-intro">
-              <span class="section-tag">Modo Contrato CEMA</span>
-              <h2>Conferência Belém, São Bernardo e AMB 92.</h2>
-              <p>Digite o código TUSS do pedido médico acima para ver imediatamente o status nas duas unidades do CEMA e a equivalência AMB 92.</p>
-            </div>
-            <div class="standby-samples">
-              <span class="section-tag">Casos de Referência CEMA</span>
-              <div class="sample-ledger">
-                <button type="button" class="sample-row" data-open-code="40202429"><span class="sample-code">40202429</span><span class="sample-desc">Laringoscopia / alerta da supervisão</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="40901521"><span class="sample-code">40901521</span><span class="sample-desc">US Ocular / Urgência vs. Eletivo</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="10101039"><span class="sample-code">10101039</span><span class="sample-desc">Consulta em Pronto Socorro</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="10101012"><span class="sample-code">10101012</span><span class="sample-desc">Consulta em Consultório / AMB 92</span><span class="sample-arrow">→</span></button>
+          <input type="text" id="lab-cat-filter" class="filter-input" value="${t(s)}" placeholder="Filtrar neste laboratório..." />
+        </div>
+        <ul class="ledger-list">
+          ${n.itens.map(m=>`
+            <li class="ledger-item">
+              <div class="badge-row">
+                <button type="button" class="code-pill" data-open-code="${t(m.c)}">${t(m.c)}</button>
+                <span class="tag-pill">${t(m.s)}</span>
               </div>
-            </div>
+              <div class="ledger-title">${t(m.n)}</div>
+            </li>`).join("")}
+        </ul>
+        <div class="pagination-bar">
+          <span>Total: ${n.total} · Página ${n.page} de ${n.pages}</span>
+          <div class="a11y-group">
+            <button type="button" class="page-btn" id="pg-prev" ${n.page<=1?"disabled":""}>Anterior</button>
+            <button type="button" class="page-btn" id="pg-next" ${n.page>=n.pages?"disabled":""}>Próxima</button>
           </div>
-        </div>`:r.innerHTML=`
-        <div class="standby-panel">
-          <div class="standby-grid">
-            <div class="standby-intro">
-              <span class="section-tag">Central Unificada</span>
-              <h2>Tudo o que o setor usa, em uma só busca.</h2>
-              <p>Pesquise qualquer código TUSS, nome do Cockpit/MedCrew, sigla médica, regra de sessão, sinônimo ou informativo operacional — sem abrir dezenas de planilhas.</p>
-            </div>
-            <div class="standby-samples">
-              <span class="section-tag">Testes Rápidos</span>
-              <div class="sample-ledger">
-                <button type="button" class="sample-row" data-open-code="40202429"><span class="sample-code">40202429</span><span class="sample-desc">Dossiê 360° (CEMA + Cockpit + AMB 92)</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="cone beam"><span class="sample-code">CONE BEAM</span><span class="sample-desc">Regra Cone Beam 81000510 vs TC Maxila</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="OCT"><span class="sample-code">OCT</span><span class="sample-desc">Sigla + código na Oftalmologia</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="DASA"><span class="sample-code">DASA</span><span class="sample-desc">Informativos de ajuste DASA e Lavoisier</span><span class="sample-arrow">→</span></button>
-              </div>
-            </div>
-          </div>
-        </div>`,f(r)}async function $(a="tabela",s=v,o="",c=1){v=a==="tabela"?s:a;let l=await w("/api/module",{kind:a,slug:s,filter:o,page:c}),u=[{kind:"siglas",slug:"siglas",titulo:"Siglas Médicas",count:k?.total_siglas||""},{kind:"sinonimos",slug:"sinonimos",titulo:"Tabela de Sinônimos",count:k?.total_sinonimos||""},...E.tabelas.map(t=>({kind:"tabela",slug:t.slug,titulo:t.titulo,count:t.count}))].map(t=>`
-      <button type="button" class="sidebar-btn ${t.slug===v?"is-active":""}" data-mod-kind="${e(t.kind)}" data-mod-slug="${e(t.slug)}">
-        <span>${e(t.titulo)}</span>
-        <span class="sidebar-count">${e(t.count)}</span>
-      </button>`).join(""),i=a==="siglas"?"Siglas Médicas":a==="sinonimos"?"Tabela de Sinônimos":l.titulo,n=l.notas&&l.notas.length?`<div class="notes-box">
-            <strong>Regras e alertas da aba:</strong>
-            <ul>${l.notas.map(t=>`<li>${e(t)}</li>`).join("")}</ul>
-          </div>`:"",d="";a==="siglas"?d=`<ul class="ledger-list">${l.itens.map(t=>`<li class="amb-row"><span class="code-pill">${e(t.s)}</span><span>${e(t.d)}</span></li>`).join("")}</ul>`:a==="sinonimos"?d=`<ul class="ledger-list">${l.itens.map(t=>`
-        <li class="ledger-item">
-          <div class="badge-row"><button type="button" class="code-pill" data-open-code="${e(t.c)}">${e(t.c)}</button><span class="ledger-extra">${e(t.e)}</span></div>
-          <div class="ledger-title">${e(t.s)}</div>
-        </li>`).join("")}</ul>`:d=`<ul class="ledger-list">${l.itens.map(t=>`
-        <li class="ledger-item">
-          <div class="badge-row">
-            <button type="button" class="code-pill" data-open-code="${e(t.c)}">${e(t.c)}</button>
-            ${t.g?`<span class="tag-pill">${e(t.g)}</span>`:""}
-          </div>
-          <div class="ledger-title">${e(t.n)}</div>
-          ${t.x?`<div class="ledger-extra">${e(t.x)}</div>`:""}
-        </li>`).join("")}</ul>`,r.innerHTML=`
+        </div>
+      </article>`;let u=document.getElementById("lab-cat-filter");u.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>O(e,a,u.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>O(e,a,u.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>O(e,a,u.value,n.page+1)),b(d)}async function k(e="tabela",a=S,s="",o=1){S=e==="tabela"?a:e;let n=await B("/api/module",{kind:e,slug:a,filter:s,page:o}),m=[{kind:"siglas",slug:"siglas",titulo:"Siglas Médicas",count:L?.total_siglas||""},{kind:"sinonimos",slug:"sinonimos",titulo:"Tabela de Sinônimos",count:L?.total_sinonimos||""},...g.tabelas.map(l=>({kind:"tabela",slug:l.slug,titulo:l.titulo,count:l.count}))].map(l=>`
+      <button type="button" class="sidebar-btn ${l.slug===S?"is-active":""}" data-mod-kind="${t(l.kind)}" data-mod-slug="${t(l.slug)}">
+        <span>${t(l.titulo)}</span>
+        <span class="sidebar-count">${t(l.count)}</span>
+      </button>`).join(""),i=e==="siglas"?"Siglas Médicas":e==="sinonimos"?"Tabela de Sinônimos":n.titulo,c=n.notas&&n.notas.length?`<div class="notes-box"><strong>Regras e alertas da aba:</strong><ul>${n.notas.map(l=>`<li>${t(l)}</li>`).join("")}</ul></div>`:"",r="";e==="siglas"?r=`<ul class="ledger-list">${n.itens.map(l=>`<li class="amb-row"><span class="code-pill">${t(l.s)}</span><span>${t(l.d)}</span></li>`).join("")}</ul>`:e==="sinonimos"?r=`<ul class="ledger-list">${n.itens.map(l=>`<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${t(l.c)}">${t(l.c)}</button><span class="ledger-extra">${t(l.e)}</span></div><div class="ledger-title">${t(l.s)}</div></li>`).join("")}</ul>`:r=`<ul class="ledger-list">${n.itens.map(l=>`<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${t(l.c)}">${t(l.c)}</button>${l.g?`<span class="tag-pill">${t(l.g)}</span>`:""}</div><div class="ledger-title">${t(l.n)}</div>${l.x?`<div class="ledger-extra">${t(l.x)}</div>`:""}</li>`).join("")}</ul>`,d.innerHTML=`
       <div class="module-layout">
-        <aside class="module-sidebar" aria-label="Índice de tabelas">
+        <aside class="module-sidebar" aria-label="Índice de tabelas de apoio">
           <div class="sidebar-head">22 Tabelas + Siglas &amp; Sinônimos</div>
-          <div class="sidebar-list">${u}</div>
+          <div class="sidebar-list">${m}</div>
         </aside>
-        <section class="module-panel" aria-label="${e(i)}">
+        <section class="module-panel" aria-label="${t(i)}">
           <div class="module-header">
-            <h2>${e(i)}</h2>
-            <input type="text" id="mod-filter" class="filter-input" value="${e(o)}" placeholder="Filtrar nesta tabela..." aria-label="Filtrar nesta tabela" />
+            <h2>${t(i)}</h2>
+            <input type="text" id="mod-filter" class="filter-input" value="${t(s)}" placeholder="Filtrar nesta tabela..." />
           </div>
-          ${n}
-          ${d||'<p class="unit-guidance">Nenhum item encontrado com esse filtro.</p>'}
+          ${c}
+          ${r||'<p class="unit-guidance">Nenhum item encontrado com esse filtro.</p>'}
           <div class="pagination-bar">
-            <span>Total: ${l.total} · Página ${l.page} de ${l.pages}</span>
+            <span>Total: ${n.total} · Página ${n.page} de ${n.pages}</span>
             <div class="a11y-group">
-              <button type="button" class="page-btn" id="pg-prev" ${l.page<=1?"disabled":""}>Anterior</button>
-              <button type="button" class="page-btn" id="pg-next" ${l.page>=l.pages?"disabled":""}>Próxima</button>
+              <button type="button" class="page-btn" id="pg-prev" ${n.page<=1?"disabled":""}>Anterior</button>
+              <button type="button" class="page-btn" id="pg-next" ${n.page>=n.pages?"disabled":""}>Próxima</button>
             </div>
           </div>
         </section>
-      </div>`,r.querySelectorAll("[data-mod-slug]").forEach(t=>{t.addEventListener("click",()=>$(t.dataset.modKind,t.dataset.modSlug,"",1))});let g=document.getElementById("mod-filter");g.addEventListener("input",()=>{clearTimeout(S),S=setTimeout(()=>$(a,s,g.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>$(a,s,g.value,l.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>$(a,s,g.value,l.page+1)),f(r)}async function h(a=M,s="",o=1){M=a;let c=E.informativos.map(i=>`
-      <button type="button" class="sidebar-btn ${a===`inf:${i.slug}`?"is-active":""}" data-proto-mode="inf:${e(i.slug)}">
-        <span>${e(i.titulo)}</span>
-      </button>`).join(""),l=`
-      <aside class="module-sidebar" aria-label="Índice de protocolos e FAQ">
+      </div>`,d.querySelectorAll("[data-mod-slug]").forEach(l=>l.addEventListener("click",()=>k(l.dataset.modKind,l.dataset.modSlug,"",1)));let j=document.getElementById("mod-filter");j.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>k(e,a,j.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>k(e,a,j.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>k(e,a,j.value,n.page+1)),b(d)}async function T(e=N,a="",s=1){N=e;let o=g.informativos.map(i=>`
+      <button type="button" class="sidebar-btn ${e===`inf:${i.slug}`?"is-active":""}" data-proto-mode="inf:${t(i.slug)}">
+        <span>${t(i.titulo)}</span>
+      </button>`).join(""),n=`
+      <aside class="module-sidebar" aria-label="Índice de informativos e FAQ">
         <div class="sidebar-head">FAQ &amp; 23 Informativos</div>
         <div class="sidebar-list">
-          <button type="button" class="sidebar-btn ${a==="faq"?"is-active":""}" data-proto-mode="faq">
+          <button type="button" class="sidebar-btn ${e==="faq"?"is-active":""}" data-proto-mode="faq">
             <span>Dúvidas Frequentes (FAQ)</span>
-            <span class="sidebar-count">${k?.total_faq||60}</span>
+            <span class="sidebar-count">${L?.total_faq||60}</span>
           </button>
-          ${c}
+          ${o}
         </div>
-      </aside>`,p="";if(a==="faq"){let i=await w("/api/module",{kind:"faq",filter:s,page:o});p=`
+      </aside>`,u="";if(e==="faq"){let i=await B("/api/module",{kind:"faq",filter:a,page:s});u=`
         <section class="module-panel" aria-label="Dúvidas Frequentes">
           <div class="module-header">
             <h2>Dúvidas Frequentes</h2>
-            <input type="text" id="proto-filter" class="filter-input" value="${e(s)}" placeholder="Filtrar dúvida..." aria-label="Filtrar dúvidas frequentes" />
+            <input type="text" id="proto-filter" class="filter-input" value="${t(a)}" placeholder="Filtrar dúvida..." />
           </div>
           <ul class="ledger-list">
-            ${i.itens.map(n=>`
+            ${i.itens.map(c=>`
               <li class="ledger-item">
-                <div class="ledger-meta">FAQ #${e(n.id)} ${n.codes.map(d=>`· <button type="button" class="code-pill" data-open-code="${e(d)}">${e(d)}</button>`).join(" ")}</div>
-                <div class="ledger-title">${e(n.q)}</div>
-                <div class="ledger-extra">${e(n.a)}</div>
+                <div class="ledger-meta">FAQ #${t(c.id)} ${c.codes.map(r=>`· <button type="button" class="code-pill" data-open-code="${t(r)}">${t(r)}</button>`).join(" ")}</div>
+                <div class="ledger-title">${t(c.q)}</div>
+                <div class="ledger-extra">${t(c.a)}</div>
               </li>`).join("")}
           </ul>
           <div class="pagination-bar">
@@ -297,48 +295,39 @@
               <button type="button" class="page-btn" id="pg-next" ${i.page>=i.pages?"disabled":""}>Próxima</button>
             </div>
           </div>
-        </section>`}else{let i=a.replace(/^inf:/,""),n=await w("/api/module",{kind:"informativo",slug:i});p=`
+        </section>`}else{let i=e.replace(/^inf:/,""),c=await B("/api/module",{kind:"informativo",slug:i});u=`
         <article class="module-panel">
           <div class="module-header">
             <div>
-              <span class="section-tag">${e(n.categoria)}</span>
-              <h2>${e(n.titulo)}</h2>
+              <span class="section-tag">${t(c.categoria)}</span>
+              <h2>${t(c.titulo)}</h2>
             </div>
             <button type="button" class="back-btn" data-proto-mode="faq">Ver FAQ</button>
           </div>
-          ${n.codes&&n.codes.length?`<div class="badge-row" style="margin-bottom: 1rem;">
+          ${c.codes&&c.codes.length?`<div class="badge-row" style="margin-bottom: 1rem;">
                   <span class="a11y-label">Códigos citados:</span>
-                  ${n.codes.map(d=>`<button type="button" class="code-pill" data-open-code="${e(d)}">${e(d)}</button>`).join("")}
+                  ${c.codes.map(r=>`<button type="button" class="code-pill" data-open-code="${t(r)}">${t(r)}</button>`).join("")}
                 </div>`:""}
-          <div class="article-body">
-            ${(n.paragrafos||[]).map(d=>`<p>${e(d)}</p>`).join("")}
-          </div>
-        </article>`}r.innerHTML=`<div class="module-layout">${l}${p}</div>`,r.querySelectorAll("[data-proto-mode]").forEach(i=>{i.addEventListener("click",()=>h(i.dataset.protoMode,"",1))});let u=document.getElementById("proto-filter");u&&(u.addEventListener("input",()=>{clearTimeout(S),S=setTimeout(()=>h("faq",u.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>{let i=parseInt(r.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);h("faq",u.value,i-1)}),document.getElementById("pg-next")?.addEventListener("click",()=>{let i=parseInt(r.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);h("faq",u.value,i+1)})),f(r)}function f(a){a.querySelectorAll("[data-open-code]").forEach(s=>{s.addEventListener("click",()=>{let o=s.dataset.openCode;y("unified",!1),m.value=o,T(o),window.scrollTo({top:0,behavior:"smooth"})})}),a.querySelectorAll("[data-query]").forEach(s=>{s.addEventListener("click",()=>{let o=s.dataset.query;y("unified",!1),m.value=o,T(o)})}),a.querySelectorAll("[data-open-table]").forEach(s=>{s.addEventListener("click",()=>{y("tabelas",!1),$("tabela",s.dataset.openTable,"",1)})}),a.querySelectorAll("[data-open-inf]").forEach(s=>{s.addEventListener("click",()=>{y("protocolos",!1),h(`inf:${s.dataset.openInf}`,"",1)})})}async function T(a){let s=String(a||"").trim();if(j.hidden=!s,!s)return C==="tabelas"?$("tabela",v,"",1):C==="protocolos"?h(M,"",1):B();try{let c=await w("/api/query",{q:s,scope:C==="cema"?"cema":"all"});if(c.type==="dossier")return R(c.dossier);if(c.type==="not_found_cema"){R(c.dossier);let l=r.querySelector(".dossier-card");if(l){let p=document.createElement("div");p.className="supervision-alert",p.innerHTML=`<span class="alert-kicker">Contrato CEMA · Não consta</span><span class="alert-body">O código <strong>${e(c.code)}</strong> não consta nas abas do CEMA nem no De-Para AMB 92 (encaminhar à supervisão se for pedido para o CEMA), mas aparece na Planilha Geral abaixo.</span>`,l.prepend(p)}return}if(c.type==="not_found"){r.innerHTML=`
-          <article class="dossier-card">
-            <div class="supervision-alert" role="status">
-              <span class="alert-kicker">Não localizado</span>
-              <span class="alert-body">Não dê negativa direta. O código <strong>${e(c.code)}</strong> não foi encontrado nas planilhas do CEMA nem nas tabelas da Planilha Geral — encaminhe à supervisão.</span>
-            </div>
-          </article>`,q.textContent=`Código ${c.code} não localizado. Encaminhar à supervisão.`;return}if(c.type==="partial_code"){r.innerHTML=`
+          <div class="article-body">${(c.paragrafos||[]).map(r=>`<p>${t(r)}</p>`).join("")}</div>
+        </article>`}d.innerHTML=`<div class="module-layout">${n}${u}</div>`,d.querySelectorAll("[data-proto-mode]").forEach(i=>i.addEventListener("click",()=>T(i.dataset.protoMode,"",1)));let m=document.getElementById("proto-filter");m&&(m.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>T("faq",m.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>{let i=parseInt(d.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);T("faq",m.value,i-1)}),document.getElementById("pg-next")?.addEventListener("click",()=>{let i=parseInt(d.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);T("faq",m.value,i+1)})),b(d)}function b(e){e.querySelectorAll("[data-open-code]").forEach(a=>{a.addEventListener("click",()=>{let s=a.dataset.openCode;h("lab",!1),p.value=s,$(s),window.scrollTo({top:0,behavior:"smooth"})})}),e.querySelectorAll("[data-query]").forEach(a=>{a.addEventListener("click",()=>{let s=a.dataset.query;h("lab",!1),p.value=s,$(s)})}),e.querySelectorAll("[data-open-table]").forEach(a=>{a.addEventListener("click",()=>{h("tabelas",!1),k("tabela",a.dataset.openTable,"",1)})}),e.querySelectorAll("[data-open-inf]").forEach(a=>{a.addEventListener("click",()=>{h("protocolos",!1),T(`inf:${a.dataset.openInf}`,"",1)})})}async function $(e){let a=String(e||"").trim();if(K.hidden=!a,!a){M();return}try{let s=await B("/api/query",{scope:"lab",lab:y,section:E,q:a});if(s.type==="cema_result")return ue(s);if(s.type==="lab_result")return me(s);if(s.type==="lab_search")return ge(s);s.type==="lab_partial"&&(d.innerHTML=`
           <article class="dossier-card">
             <div class="dossier-block">
               <div class="block-head">
-                <h3>Códigos iniciados ou contendo "${e(c.digits)}"</h3>
-                <span class="block-count">${c.suggestions.length}</span>
+                <h3>Códigos em ${t(s.lab_nome||"Hospital CEMA")} contendo "${t(s.digits)}"</h3>
+                <span class="block-count">${s.suggestions.length}</span>
               </div>
-              ${c.suggestions.map(l=>`
-                <button type="button" class="result-link-btn" data-open-code="${e(l.code)}">
-                  <div class="badge-row">
-                    <span class="code-pill">${e(l.code)}</span>
-                    ${l.em_cema?'<span class="tag-pill">CEMA</span>':""}
-                    ${l.especiais?`<span class="tag-pill">${l.especiais} tabela(s)</span>`:""}
-                  </div>
-                  <span class="ledger-title">${e(l.nome)}</span>
-                </button>`).join("")}
+              ${s.suggestions.length?s.suggestions.map(o=>`
+                      <button type="button" class="result-link-btn" data-open-code="${t(o.code)}">
+                        <div class="badge-row">
+                          <span class="code-pill">${t(o.code)}</span>
+                          ${o.secao?`<span class="tag-pill">${t(o.secao)}</span>`:""}
+                        </div>
+                        <span class="ledger-title">${t(o.nome)}</span>
+                      </button>`).join(""):`<p class="unit-guidance">Nenhum código com "${t(s.digits)}" consta neste laboratório.</p>`}
             </div>
-          </article>`,f(r);return}if(c.type==="search")return Q(c)}catch{r.innerHTML=`
+          </article>`,b(d))}catch{d.innerHTML=`
         <div class="standby-panel">
           <span class="section-tag">Falha de Conexão</span>
           <h2>Não foi possível consultar o servidor agora.</h2>
           <p>Recarregue a página para renovar a sessão segura.</p>
-        </div>`}}function y(a,s=!0){C=a,document.querySelectorAll("[data-view]").forEach(c=>{let l=c.dataset.view===a;c.classList.toggle("is-active",l),c.setAttribute("aria-current",l?"page":"false")});let o=a==="unified"||a==="cema";_.hidden=!o,s&&(a==="tabelas"?$("tabela",v,"",1):a==="protocolos"?h(M,"",1):m.value.trim()?T(m.value):B())}document.querySelectorAll("[data-set-theme]").forEach(a=>a.addEventListener("click",()=>H(a.dataset.setTheme))),document.querySelectorAll("[data-set-font]").forEach(a=>a.addEventListener("click",()=>O(a.dataset.setFont))),document.querySelectorAll("[data-view]").forEach(a=>a.addEventListener("click",()=>y(a.dataset.view,!0))),m.addEventListener("input",()=>{clearTimeout(S),S=setTimeout(()=>T(m.value),160)}),j.addEventListener("click",()=>{m.value="",T(""),m.focus()}),document.addEventListener("keydown",a=>{(a.ctrlKey||a.metaKey)&&a.key.toLowerCase()==="k"?(a.preventDefault(),y("unified",!1),m.focus(),m.select()):a.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)?(a.preventDefault(),y("unified",!1),m.focus()):a.key==="Escape"&&document.activeElement===m&&m.value&&(m.value="",T(""))}),H(localStorage.getItem(x)||"light"),O(localStorage.getItem(I)||"100"),B(),L().catch(()=>{F.textContent="Erro ao iniciar sessão segura"})})();})();
+        </div>`}}function h(e,a=!0){if(oe=e,document.querySelectorAll("[data-view]").forEach(s=>{let o=s.dataset.view===e;s.classList.toggle("is-active",o),s.setAttribute("aria-current",o?"page":"false")}),ie.hidden=e!=="lab",!!a){if(e==="tabelas")return k("tabela",S,"",1);if(e==="protocolos")return T(N,"",1);if(p.value.trim())return $(p.value);M()}}I.addEventListener("click",()=>{A.hidden?pe():x()}),C.addEventListener("input",()=>H(C.value)),document.addEventListener("click",e=>{!A.hidden&&!e.target.closest(".picker-anchor")&&x()}),document.querySelectorAll("[data-set-theme]").forEach(e=>e.addEventListener("click",()=>Z(e.dataset.setTheme))),document.querySelectorAll("[data-set-font]").forEach(e=>e.addEventListener("click",()=>ee(e.dataset.setFont))),document.querySelectorAll("[data-view]").forEach(e=>e.addEventListener("click",()=>h(e.dataset.view,!0))),p.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>$(p.value),160)}),K.addEventListener("click",()=>{p.value="",$(""),p.focus()}),document.addEventListener("keydown",e=>{(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"?(e.preventDefault(),h("lab",!1),p.focus(),p.select()):e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)?(e.preventDefault(),h("lab",!1),p.focus()):e.key==="Escape"&&(A.hidden?document.activeElement===p&&p.value&&(p.value="",$("")):(x(),I.focus()))}),Z(localStorage.getItem(U)||"light"),ee(localStorage.getItem(D)||"100"),_().catch(()=>{J.textContent="Erro ao conectar à base segura"})})();})();

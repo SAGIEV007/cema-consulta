@@ -3,23 +3,36 @@
 
   const STORAGE_THEME = "cema_theme";
   const STORAGE_FONT = "cema_font";
+  const STORAGE_LAB = "rede_active_lab";
   const MAX_RECENTES = 5;
 
   let sessionToken = "";
   let sessionMeta = null;
-  let sessionModules = { tabelas: [], informativos: [] };
-  let currentView = "unified"; // unified | cema | tabelas | protocolos
+  let sessionModules = { labs: [], tabelas: [], informativos: [] };
+  let currentView = "lab"; // lab | tabelas | protocolos
+  let activeLabSlug = localStorage.getItem(STORAGE_LAB) || "cema";
+  let activeLabSection = "all";
   let activeTabelaSlug = "fisio-multi";
-  let activeProtocolMode = "faq"; // faq | inf:<slug>
+  let activeProtocolMode = "faq";
   let debounceTimer = null;
   const recentes = [];
 
-  const elOmnibox = document.getElementById("omnibox");
+  const elCommandStage = document.getElementById("lab-command-stage");
+  const elPickerBtn = document.getElementById("lab-picker-btn");
+  const elPickerCurrent = document.getElementById("lab-picker-current");
+  const elPickerSub = document.getElementById("lab-picker-sub");
+  const elDropdown = document.getElementById("lab-dropdown");
+  const elLabSearch = document.getElementById("lab-search-input");
+  const elLabListbox = document.getElementById("lab-listbox");
+  const elQuickLabs = document.getElementById("quick-labs");
+  const elLabSectionsBar = document.getElementById("lab-sections-bar");
+  const elLabSectionsList = document.getElementById("lab-sections-list");
+  const elBuscaLabNome = document.getElementById("busca-lab-nome");
+  const elInput = document.getElementById("busca-principal");
   const elLimpar = document.getElementById("btn-limpar");
   const elStage = document.getElementById("stage");
   const elSrStatus = document.getElementById("sr-status");
   const elStats = document.getElementById("meta-stats");
-  const elCommandStage = document.getElementById("command-stage");
   const elRecentesWrap = document.getElementById("recentes-wrap");
   const elRecentesList = document.getElementById("recentes-list");
 
@@ -27,6 +40,14 @@
     const d = document.createElement("div");
     d.textContent = txt == null ? "" : String(txt);
     return d.innerHTML;
+  }
+
+  function norm(s) {
+    return String(s || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
   }
 
   function aplicarTema(tema) {
@@ -45,6 +66,21 @@
     });
   }
 
+  function getActiveLab() {
+    return (
+      sessionModules.labs.find((l) => l.slug === activeLabSlug) ||
+      sessionModules.labs[0] || {
+        slug: "cema",
+        nome: "Hospital CEMA",
+        subtitulo: "Belém · São Bernardo · AMB 92",
+        total_codigos: 4722,
+        secoes: [],
+        informativos: [],
+        unidades: [],
+      }
+    );
+  }
+
   async function initSession() {
     const resp = await fetch("/api/session", { credentials: "same-origin" });
     if (!resp.ok) throw new Error("Sessão recusada");
@@ -52,11 +88,19 @@
     sessionToken = data.token;
     sessionMeta = data.meta;
     sessionModules = data.modules;
+
+    if (!sessionModules.labs.some((l) => l.slug === activeLabSlug)) {
+      activeLabSlug = "cema";
+    }
     if (sessionModules.tabelas.length > 0 && !sessionModules.tabelas.some((t) => t.slug === activeTabelaSlug)) {
       activeTabelaSlug = sessionModules.tabelas[0].slug;
     }
+
     const m = sessionMeta;
-    elStats.textContent = `${m.total_codigos.toLocaleString("pt-BR")} CÓDIGOS · ${m.total_tabelas} TABELAS · ${m.total_faq} FAQ · ${m.total_informativos} INFORMATIVOS`;
+    elStats.textContent = `${m.total_labs} LABORATÓRIOS · ${m.total_tabelas} TABELAS DE APOIO · ${m.total_faq} FAQ · ${m.total_informativos} INFORMATIVOS`;
+
+    renderLabControls();
+    renderStandby();
   }
 
   async function apiPost(endpoint, body) {
@@ -82,6 +126,114 @@
     }
     if (!resp.ok) throw new Error(`Erro ${resp.status}`);
     return resp.json();
+  }
+
+  function renderDropdownOptions(filterText = "") {
+    const f = norm(filterText);
+    const list = sessionModules.labs.filter(
+      (l) => !f || norm(`${l.nome} ${l.subtitulo}`).includes(f)
+    );
+    elLabListbox.innerHTML = list.length
+      ? list
+          .map(
+            (l) => `
+          <button
+            type="button"
+            class="dropdown-opt"
+            role="option"
+            aria-selected="${String(l.slug === activeLabSlug)}"
+            data-select-lab="${esc(l.slug)}"
+          >
+            <span class="dropdown-opt-main">
+              <span class="dropdown-opt-name">${esc(l.nome)}</span>
+              <span class="dropdown-opt-sub">${esc(l.subtitulo)}</span>
+            </span>
+            <span class="dropdown-opt-count">${l.total_codigos.toLocaleString("pt-BR")} TUSS</span>
+          </button>`
+          )
+          .join("")
+      : `<div class="dropdown-opt"><span class="dropdown-opt-sub">Nenhum laboratório encontrado.</span></div>`;
+
+    elLabListbox.querySelectorAll("[data-select-lab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selecionarLab(btn.dataset.selectLab);
+        fecharDropdown();
+      });
+    });
+  }
+
+  function renderLabControls() {
+    const lab = getActiveLab();
+    elPickerCurrent.textContent = lab.nome;
+    elPickerSub.textContent = `${lab.total_codigos.toLocaleString("pt-BR")} códigos · ${lab.subtitulo}`;
+    elBuscaLabNome.textContent = lab.nome;
+    elInput.placeholder = `Código TUSS ou exame em ${lab.nome}...`;
+
+    const destaques = sessionModules.labs.filter((l) => l.destaque);
+    elQuickLabs.innerHTML = destaques
+      .map(
+        (l) => `
+      <button type="button" class="quick-lab-btn ${l.slug === lab.slug ? "is-active" : ""}" data-quick-lab="${esc(l.slug)}">
+        ${esc(l.nome.replace("Hospital ", "").replace(" (SP)", "").replace(" (RJ)", ""))}
+      </button>`
+      )
+      .join("");
+    elQuickLabs.querySelectorAll("[data-quick-lab]").forEach((btn) => {
+      btn.addEventListener("click", () => selecionarLab(btn.dataset.quickLab));
+    });
+
+    // Filtros de subseção (quando o laboratório possui múltiplas categorias, exceto CEMA que já mostra Belém/SBC juntos)
+    if (lab.slug !== "cema" && lab.secoes && lab.secoes.length > 1) {
+      elLabSectionsBar.hidden = false;
+      const pills = [{ key: "all", label: "Todos" }, ...lab.secoes.map((s) => ({ key: s, label: s }))];
+      elLabSectionsList.innerHTML = pills
+        .map(
+          (p) => `
+        <button type="button" class="sec-pill ${activeLabSection === p.key ? "is-active" : ""}" data-lab-sec="${esc(p.key)}">
+          ${esc(p.label)}
+        </button>`
+        )
+        .join("");
+      elLabSectionsList.querySelectorAll("[data-lab-sec]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeLabSection = btn.dataset.labSec;
+          renderLabControls();
+          if (elInput.value.trim()) executarBusca(elInput.value);
+          else renderStandby();
+        });
+      });
+    } else {
+      elLabSectionsBar.hidden = true;
+      activeLabSection = "all";
+    }
+
+    renderDropdownOptions(elLabSearch.value);
+  }
+
+  function selecionarLab(slug) {
+    activeLabSlug = slug;
+    activeLabSection = "all";
+    localStorage.setItem(STORAGE_LAB, slug);
+    renderLabControls();
+    if (elInput.value.trim()) {
+      executarBusca(elInput.value);
+    } else {
+      renderStandby();
+    }
+    elInput.focus();
+  }
+
+  function abrirDropdown() {
+    elDropdown.hidden = false;
+    elPickerBtn.setAttribute("aria-expanded", "true");
+    elLabSearch.value = "";
+    renderDropdownOptions("");
+    elLabSearch.focus();
+  }
+
+  function fecharDropdown() {
+    elDropdown.hidden = true;
+    elPickerBtn.setAttribute("aria-expanded", "false");
   }
 
   function registrarRecente(codigo) {
@@ -141,75 +293,21 @@
       </section>`;
   }
 
-  function renderDossier(d) {
-    registrarRecente(d.code);
-
-    const cema = d.cema;
-    const ambs = cema ? cema.a || [] : [];
-    const temAmbNoLivro = ambs.some((a) => a.l);
-
-    const blocoAlerta =
-      cema && cema.v
-        ? `<div class="supervision-alert" role="alert">
-            <span class="alert-kicker">Ressalva da Supervisão · CEMA</span>
-            <span class="alert-body">${esc(cema.v)}</span>
-          </div>`
-        : "";
-
-    const blocoCockpit =
-      d.cockpit && d.cockpit.length
-        ? `<div class="cockpit-aliases">
-            <strong>Nome no Cockpit &amp; MedCrew:</strong> ${esc(d.cockpit.join("  |  "))}
-          </div>`
-        : "";
-
-    const blocoCema = cema
-      ? `<div class="units-dossier">
-          ${renderUnidadeColuna("I", "Belém — Matriz", cema.b || [], temAmbNoLivro, false)}
-          ${renderUnidadeColuna("II", "São Bernardo do Campo", cema.s || [], temAmbNoLivro, true)}
-        </div>
-        <section class="dossier-block" aria-label="Equivalência AMB 92">
-          <div class="block-head">
-            <h3>III · Equivalência na Tabela AMB 92 (CEMA)</h3>
-            <span class="block-count">${ambs.length} ${ambs.length === 1 ? "correspondência" : "correspondências"}</span>
-          </div>
-          ${
-            ambs.length
-              ? `<p class="amb-rule-callout">
-                  <strong>Regra de lançamento:</strong> confira se o exame no pedido médico corresponde a uma destas descrições da AMB 92.
-                  Se corresponder, <strong>lance no sistema o código TUSS ${esc(d.code)}</strong> — nunca lance o código AMB 92.
-                </p>
-                <ul class="ledger-list">
-                  ${ambs
-                    .map(
-                      (a) => `
-                    <li class="amb-row">
-                      <span class="code-pill">${esc(a.c)}</span>
-                      <span>${esc(a.d)}</span>
-                    </li>`
-                    )
-                    .join("")}
-                </ul>`
-              : `<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>`
-          }
-        </section>`
-      : "";
-
-    const blocoEspeciais =
-      d.especiais && d.especiais.length
-        ? `<section class="dossier-block" aria-label="Tabelas especiais">
+  function renderApoioBlocks(apoio) {
+    if (!apoio) return "";
+    const specials =
+      apoio.especiais && apoio.especiais.length
+        ? `<section class="dossier-block">
             <div class="block-head">
-              <h3>Presença em Tabelas Especiais</h3>
-              <span class="block-count">${d.especiais.length} ${d.especiais.length === 1 ? "aba" : "abas"}</span>
+              <h3>Observações das Tabelas de Apoio</h3>
+              <span class="block-count">${apoio.especiais.length}</span>
             </div>
             <ul class="ledger-list">
-              ${d.especiais
+              ${apoio.especiais
                 .map(
                   (e) => `
                 <li class="ledger-item">
-                  <div class="badge-row">
-                    <button type="button" class="code-pill" data-open-table="${esc(e.slug)}">${esc(e.titulo)}</button>
-                  </div>
+                  <div class="badge-row"><button type="button" class="code-pill" data-open-table="${esc(e.slug)}">${esc(e.titulo)}</button></div>
                   <div class="ledger-title">${esc(e.desc)}</div>
                   ${e.extra ? `<div class="ledger-extra">${esc(e.extra)}</div>` : ""}
                 </li>`
@@ -219,45 +317,27 @@
           </section>`
         : "";
 
-    const blocoSinonimos =
-      d.sinonimos && d.sinonimos.length
-        ? `<section class="dossier-block" aria-label="Sinônimos">
-            <div class="block-head">
-              <h3>Sinônimos &amp; Nomes Comuns</h3>
-              <span class="block-count">${d.sinonimos.length}</span>
-            </div>
+    const syns =
+      apoio.sinonimos && apoio.sinonimos.length
+        ? `<section class="dossier-block">
+            <div class="block-head"><h3>Sinônimos</h3></div>
             <ul class="ledger-list">
-              ${d.sinonimos
-                .map(
-                  (s) => `
-                <li class="ledger-item">
-                  <div class="ledger-title">${esc(s.s)}</div>
-                  <div class="ledger-extra">${esc(s.e)}</div>
-                </li>`
-                )
+              ${apoio.sinonimos
+                .map((s) => `<li class="ledger-item"><div class="ledger-title">${esc(s.s)}</div><div class="ledger-extra">${esc(s.e)}</div></li>`)
                 .join("")}
             </ul>
           </section>`
         : "";
 
-    const blocoDocs =
-      (d.faqs && d.faqs.length) || (d.informativos && d.informativos.length)
-        ? `<section class="dossier-block" aria-label="Protocolos e Dúvidas ligados ao código">
-            <div class="block-head">
-              <h3>Protocolos &amp; Dúvidas Frequentes Relacionadas</h3>
-            </div>
+    const docs =
+      (apoio.faqs && apoio.faqs.length) || (apoio.informativos && apoio.informativos.length)
+        ? `<section class="dossier-block">
+            <div class="block-head"><h3>Protocolos &amp; Dúvidas Relacionadas</h3></div>
             <ul class="ledger-list">
-              ${(d.faqs || [])
-                .map(
-                  (f) => `
-                <li class="ledger-item">
-                  <div class="ledger-meta">FAQ #${esc(f.id)}</div>
-                  <div class="ledger-title">${esc(f.q)}</div>
-                  <div class="ledger-extra">${esc(f.a)}</div>
-                </li>`
-                )
+              ${(apoio.faqs || [])
+                .map((f) => `<li class="ledger-item"><div class="ledger-meta">FAQ #${esc(f.id)}</div><div class="ledger-title">${esc(f.q)}</div><div class="ledger-extra">${esc(f.a)}</div></li>`)
                 .join("")}
-              ${(d.informativos || [])
+              ${(apoio.informativos || [])
                 .map(
                   (inf) => `
                 <li class="ledger-item">
@@ -273,226 +353,336 @@
           </section>`
         : "";
 
+    return specials + syns + docs;
+  }
+
+  function renderCemaResult(res) {
+    registrarRecente(res.code);
+    const cema = res.cema;
+    const apoio = res.apoio;
+    const nome = res.nome || apoio?.nome || "Código não identificado na base";
+
+    if (!res.found) {
+      elStage.innerHTML = `
+        <article class="dossier-card">
+          <div class="verdict-strip is-sup">
+            <span class="verdict-kicker">Hospital CEMA · Não localizado</span>
+            <span class="verdict-headline">NÃO CONSTA NO CONTRATO DO CEMA</span>
+            <span class="verdict-sub">Não dê negativa direta. O código ${esc(res.code)} não consta em Belém, SBC nem no De-Para AMB 92 — encaminhe à supervisão.</span>
+          </div>
+          <div class="dossier-head">
+            <div class="tuss-code-row">
+              <span class="tuss-code-display">${esc(res.code)}</span>
+              <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
+            </div>
+            <h2 class="tuss-official-title">${esc(nome)}</h2>
+            ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
+          </div>
+          ${renderApoioBlocks(apoio)}
+        </article>`;
+      bindCopy(res.code);
+      bindInteractiveTriggers(elStage);
+      elSrStatus.textContent = `Código ${res.code} não consta no contrato do CEMA.`;
+      return;
+    }
+
+    const ambs = cema.a || [];
+    const temAmbNoLivro = ambs.some((a) => a.l);
+    const blocoAlerta = cema.v
+      ? `<div class="supervision-alert" role="alert"><span class="alert-kicker">Ressalva da Supervisão · CEMA</span><span class="alert-body">${esc(cema.v)}</span></div>`
+      : "";
+
     elStage.innerHTML = `
       <article class="dossier-card">
         ${blocoAlerta}
         <div class="dossier-head">
-          <span class="section-tag">Dossiê 360° · Código TUSS</span>
+          <span class="section-tag">Hospital CEMA · Código TUSS</span>
           <div class="tuss-code-row">
-            <span class="tuss-code-display">${esc(d.code)}</span>
+            <span class="tuss-code-display">${esc(res.code)}</span>
             <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
           </div>
-          <h2 class="tuss-official-title">${esc(d.nome)}</h2>
-          ${blocoCockpit}
+          <h2 class="tuss-official-title">${esc(nome)}</h2>
+          ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
         </div>
-        ${blocoCema}
-        ${blocoEspeciais}
-        ${blocoSinonimos}
-        ${blocoDocs}
+
+        <div class="units-dossier">
+          ${renderUnidadeColuna("I", "Belém — Matriz", cema.b || [], temAmbNoLivro, false)}
+          ${renderUnidadeColuna("II", "São Bernardo do Campo", cema.s || [], temAmbNoLivro, true)}
+        </div>
+
+        <section class="dossier-block">
+          <div class="block-head">
+            <h3>III · Equivalência na Tabela AMB 92 (CEMA)</h3>
+            <span class="block-count">${ambs.length} ${ambs.length === 1 ? "opção" : "opções"}</span>
+          </div>
+          ${
+            ambs.length
+              ? `<p class="amb-rule-callout">
+                  <strong>Regra de lançamento:</strong> confira se o exame do pedido médico corresponde a uma destas descrições da AMB 92.
+                  Se corresponder, <strong>lance no sistema o código TUSS ${esc(res.code)}</strong> — nunca lance o código AMB 92.
+                </p>
+                <ul class="ledger-list">
+                  ${ambs.map((a) => `<li class="amb-row"><span class="code-pill">${esc(a.c)}</span><span>${esc(a.d)}</span></li>`).join("")}
+                </ul>`
+              : `<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>`
+          }
+        </section>
+        ${renderApoioBlocks(apoio)}
       </article>`;
-
-    const btnCopiar = document.getElementById("btn-copiar");
-    if (btnCopiar) {
-      btnCopiar.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(d.code);
-          btnCopiar.textContent = "Copiado";
-          setTimeout(() => (btnCopiar.textContent = "Copiar TUSS"), 1500);
-        } catch {
-          btnCopiar.textContent = d.code;
-        }
-      });
-    }
-
+    bindCopy(res.code);
     bindInteractiveTriggers(elStage);
-    elSrStatus.textContent = `Código ${d.code}, ${d.nome}.`;
+    elSrStatus.textContent = `CEMA, código ${res.code}, ${nome}.`;
   }
 
-  function renderSearchResults(res) {
-    const r = res.results;
-    const totalHits =
-      r.siglas.length + r.codigos.length + r.tabelas.length + r.faq.length + r.informativos.length;
+  function renderLabResult(res) {
+    registrarRecente(res.code);
+    const lab = res.lab;
+    const apoio = res.apoio;
+    const nomeOficial = apoio?.nome || res.matches[0]?.n || "Código não identificado na base ANS";
 
-    if (!totalHits) {
+    let bannerHTML = "";
+    if (res.found) {
+      const secs = [...new Set(res.matches.map((m) => m.s))].join(" · ");
+      bannerHTML = `
+        <div class="verdict-strip is-ok">
+          <span class="verdict-kicker">${esc(lab.nome)} · ${esc(secs)}</span>
+          <span class="verdict-headline">CONSTA NO CONTRATO DE ${esc(lab.nome.toUpperCase())}</span>
+          <span class="verdict-sub">Confira a descrição abaixo com o pedido médico e lance o código TUSS ${esc(res.code)}.</span>
+        </div>`;
+    } else if (res.other_sections && res.other_sections.length) {
+      const secsOut = [...new Set(res.other_sections.map((m) => m.s))].join(", ");
+      bannerHTML = `
+        <div class="verdict-strip is-amb">
+          <span class="verdict-kicker">${esc(lab.nome)} · Filtro: ${esc(res.section)}</span>
+          <span class="verdict-headline">NÃO CONSTA EM "${esc(res.section.toUpperCase())}", MAS CONSTA EM OUTRA CATEGORIA DESTE LAB</span>
+          <span class="verdict-sub">Localizado neste mesmo laboratório em: <strong>${esc(secsOut)}</strong>.</span>
+        </div>`;
+    } else {
+      bannerHTML = `
+        <div class="verdict-strip is-sup">
+          <span class="verdict-kicker">${esc(lab.nome)} · Ausente na planilha do prestador</span>
+          <span class="verdict-headline">NÃO CONSTA NO CONTRATO DE ${esc(lab.nome.toUpperCase())}</span>
+          <span class="verdict-sub">O código ${esc(res.code)} não está listado no contrato deste laboratório. Confira as orientações ou encaminhe conforme fluxo do setor.</span>
+        </div>`;
+    }
+
+    const todosItens = res.found ? res.matches : res.other_sections || [];
+    const blocoItensLab = todosItens.length
+      ? `<section class="dossier-block">
+          <div class="block-head">
+            <h3>Registros na Planilha de ${esc(lab.nome)}</h3>
+            <span class="block-count">${todosItens.length}</span>
+          </div>
+          <ul class="ledger-list">
+            ${todosItens
+              .map(
+                (m) => `
+              <li class="ledger-item">
+                <div class="badge-row"><span class="tag-pill">${esc(m.s)}</span></div>
+                <div class="ledger-title">${esc(m.n)}</div>
+              </li>`
+              )
+              .join("")}
+          </ul>
+        </section>`
+      : "";
+
+    const blocoInfLab =
+      lab.informativos && lab.informativos.length
+        ? `<section class="dossier-block">
+            <div class="block-head"><h3>Informativos Específicos deste Prestador</h3></div>
+            <div>
+              ${lab.informativos
+                .map(
+                  (inf) => `
+                <button type="button" class="result-link-btn" data-open-inf="${esc(inf.slug)}">
+                  <span class="tag-pill">${esc(inf.categoria)}</span>
+                  <span class="ledger-title">${esc(inf.titulo)}</span>
+                  <span class="ledger-extra">${esc(inf.resumo)}</span>
+                </button>`
+                )
+                .join("")}
+            </div>
+          </section>`
+        : "";
+
+    elStage.innerHTML = `
+      <article class="dossier-card">
+        ${bannerHTML}
+        <div class="dossier-head">
+          <span class="section-tag">${esc(lab.nome)} · Código TUSS</span>
+          <div class="tuss-code-row">
+            <span class="tuss-code-display">${esc(res.code)}</span>
+            <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
+          </div>
+          <h2 class="tuss-official-title">${esc(nomeOficial)}</h2>
+          ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
+        </div>
+        ${blocoItensLab}
+        ${blocoInfLab}
+        ${renderApoioBlocks(apoio)}
+      </article>`;
+
+    bindCopy(res.code);
+    bindInteractiveTriggers(elStage);
+    elSrStatus.textContent = `${lab.nome}: código ${res.code} ${res.found ? "consta no contrato" : "não consta no contrato"}.`;
+  }
+
+  function renderLabTextMatches(res) {
+    if (!res.matches.length) {
       elStage.innerHTML = `
         <div class="standby-panel">
-          <span class="section-tag">Sem Resultados</span>
-          <h2>Nenhum registro encontrado para "${esc(res.q)}"</h2>
-          <p>Tente buscar pelo código TUSS de 8 dígitos, por uma sigla (ex.: OCT, EAS, HLA) ou por um termo mais curto.</p>
+          <span class="section-tag">${esc(res.lab_nome)}</span>
+          <h2>Nenhum exame encontrado para "${esc(res.q)}" neste laboratório</h2>
+          <p>A busca está filtrando apenas os códigos liberados em <strong>${esc(res.lab_nome)}</strong>.</p>
         </div>`;
-      elSrStatus.textContent = `Nenhum resultado para ${res.q}.`;
       return;
     }
 
-    const secSiglas = r.siglas.length
-      ? `<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Siglas Encontradas</h3>
-              <span class="block-count">${r.siglas.length}</span>
-            </div>
-            <ul class="ledger-list">
-              ${r.siglas
-                .map(
-                  (s) => `
-                <li class="amb-row">
-                  <span class="code-pill">${esc(s.s)}</span>
-                  <span>${esc(s.d)}</span>
-                </li>`
-                )
-                .join("")}
-            </ul>
+    elStage.innerHTML = `
+      <article class="dossier-card">
+        <div class="dossier-block">
+          <div class="block-head">
+            <h3>Exames encontrados em ${esc(res.lab_nome)}</h3>
+            <span class="block-count">${res.matches.length} resultados</span>
           </div>
-        </article>`
-      : "";
-
-    const secCodigos = r.codigos.length
-      ? `<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Exames &amp; Códigos TUSS</h3>
-              <span class="block-count">${r.codigos.length} principais</span>
-            </div>
-            <div>
-              ${r.codigos
-                .map(
-                  (c) => `
-                <button type="button" class="result-link-btn" data-open-code="${esc(c.code)}">
-                  <div class="badge-row">
-                    <span class="code-pill">${esc(c.code)}</span>
-                    ${c.em_belem ? `<span class="tag-pill">CEMA Belém</span>` : ""}
-                    ${c.em_sbc ? `<span class="tag-pill">CEMA SBC</span>` : ""}
-                    ${c.especiais.slice(0, 2).map((t) => `<span class="tag-pill">${esc(t)}</span>`).join("")}
-                  </div>
-                  <span class="ledger-title">${esc(c.nome)}</span>
-                  ${c.sinonimo ? `<span class="ledger-extra">Sinônimos: ${esc(c.sinonimo)}</span>` : ""}
-                  ${c.cockpit && c.cockpit !== c.nome ? `<span class="ledger-extra">Cockpit/MedCrew: ${esc(c.cockpit)}</span>` : ""}
-                </button>`
-                )
-                .join("")}
-            </div>
+          <div>
+            ${res.matches
+              .map(
+                (m) => `
+              <button type="button" class="result-link-btn" data-open-code="${esc(m.code)}">
+                <div class="badge-row">
+                  <span class="code-pill">${esc(m.code)}</span>
+                  ${m.secao ? `<span class="tag-pill">${esc(m.secao)}</span>` : ""}
+                </div>
+                <span class="ledger-title">${esc(m.nome)}</span>
+              </button>`
+              )
+              .join("")}
           </div>
-        </article>`
-      : "";
-
-    const secTabelas = r.tabelas.length
-      ? `<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Tabelas Especiais Relacionadas</h3>
-              <span class="block-count">${r.tabelas.length}</span>
-            </div>
-            <div>
-              ${r.tabelas
-                .map(
-                  (t) => `
-                <button type="button" class="result-link-btn" data-open-table="${esc(t.slug)}">
-                  <div class="badge-row">
-                    <span class="tag-pill">${esc(t.count)} itens</span>
-                  </div>
-                  <span class="ledger-title">${esc(t.titulo)}</span>
-                  <span class="ledger-extra">${esc(t.match)}</span>
-                </button>`
-                )
-                .join("")}
-            </div>
-          </div>
-        </article>`
-      : "";
-
-    const secFaq = r.faq.length
-      ? `<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Dúvidas Frequentes</h3>
-              <span class="block-count">${r.faq.length}</span>
-            </div>
-            <ul class="ledger-list">
-              ${r.faq
-                .map(
-                  (f) => `
-                <li class="ledger-item">
-                  <div class="ledger-meta">FAQ #${esc(f.id)}</div>
-                  <div class="ledger-title">${esc(f.q)}</div>
-                  <div class="ledger-extra">${esc(f.a)}</div>
-                </li>`
-                )
-                .join("")}
-            </ul>
-          </div>
-        </article>`
-      : "";
-
-    const secInf = r.informativos.length
-      ? `<article class="dossier-card">
-          <div class="dossier-block">
-            <div class="block-head">
-              <h3>Informativos Operacionais</h3>
-              <span class="block-count">${r.informativos.length}</span>
-            </div>
-            <div>
-              ${r.informativos
-                .map(
-                  (i) => `
-                <button type="button" class="result-link-btn" data-open-inf="${esc(i.slug)}">
-                  <span class="tag-pill">${esc(i.categoria)}</span>
-                  <span class="ledger-title">${esc(i.titulo)}</span>
-                  <span class="ledger-extra">${esc(i.resumo)}</span>
-                </button>`
-                )
-                .join("")}
-            </div>
-          </div>
-        </article>`
-      : "";
-
-    elStage.innerHTML = `<div class="search-results-stack">${secSiglas}${secCodigos}${secTabelas}${secInf}${secFaq}</div>`;
+        </div>
+      </article>`;
     bindInteractiveTriggers(elStage);
-    elSrStatus.textContent = `${totalHits} resultados encontrados para ${res.q}.`;
+    elSrStatus.textContent = `${res.matches.length} exames encontrados em ${res.lab_nome}.`;
+  }
+
+  function bindCopy(code) {
+    const btn = document.getElementById("btn-copiar");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = "Copiado";
+        setTimeout(() => (btn.textContent = "Copiar TUSS"), 1500);
+      } catch {
+        btn.textContent = code;
+      }
+    });
   }
 
   function renderStandby() {
-    if (currentView === "cema") {
-      elStage.innerHTML = `
-        <div class="standby-panel">
-          <div class="standby-grid">
-            <div class="standby-intro">
-              <span class="section-tag">Modo Contrato CEMA</span>
-              <h2>Conferência Belém, São Bernardo e AMB 92.</h2>
-              <p>Digite o código TUSS do pedido médico acima para ver imediatamente o status nas duas unidades do CEMA e a equivalência AMB 92.</p>
-            </div>
-            <div class="standby-samples">
-              <span class="section-tag">Casos de Referência CEMA</span>
-              <div class="sample-ledger">
-                <button type="button" class="sample-row" data-open-code="40202429"><span class="sample-code">40202429</span><span class="sample-desc">Laringoscopia / alerta da supervisão</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="40901521"><span class="sample-code">40901521</span><span class="sample-desc">US Ocular / Urgência vs. Eletivo</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="10101039"><span class="sample-code">10101039</span><span class="sample-desc">Consulta em Pronto Socorro</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-open-code="10101012"><span class="sample-code">10101012</span><span class="sample-desc">Consulta em Consultório / AMB 92</span><span class="sample-arrow">→</span></button>
-              </div>
+    const lab = getActiveLab();
+    const isCema = lab.slug === "cema";
+    const unidadesHTML =
+      lab.unidades && lab.unidades.length
+        ? `<div class="dossier-block" style="padding: 1rem 0 0; margin-top: 1rem;">
+            <div class="block-head"><h3>Unidades &amp; Bairros (${lab.unidades.length})</h3></div>
+            <ul class="ledger-list">
+              ${lab.unidades.map((u) => `<li class="ledger-item"><div class="ledger-title">${esc(u.b)}</div><div class="ledger-extra">${esc(u.p)}</div></li>`).join("")}
+            </ul>
+          </div>`
+        : "";
+
+    const samples = isCema
+      ? [
+          { c: "40202429", d: "Laringoscopia / alerta da supervisão" },
+          { c: "40901521", d: "US Ocular / Urgência vs. Eletivo" },
+          { c: "10101039", d: "Consulta em Pronto Socorro" },
+          { c: "10101012", d: "Consulta em Consultório / AMB 92" },
+        ]
+      : [
+          { q: "hemograma", d: `Buscar "hemograma" em ${lab.nome}` },
+          { q: "vitamina", d: `Buscar "vitamina" em ${lab.nome}` },
+          { q: "ressonancia", d: `Buscar "ressonancia" em ${lab.nome}` },
+          { q: "ultrassom", d: `Buscar "ultrassom" em ${lab.nome}` },
+        ];
+
+    elStage.innerHTML = `
+      <div class="standby-panel">
+        <div class="standby-grid">
+          <div class="standby-intro">
+            <span class="section-tag">Laboratório Selecionado</span>
+            <h2>${esc(lab.nome)}</h2>
+            <p>
+              Você está consultando estritamente os <strong>${lab.total_codigos.toLocaleString("pt-BR")} códigos TUSS</strong>
+              liberados no contrato de <strong>${esc(lab.nome)}</strong>.
+            </p>
+            ${
+              !isCema
+                ? `<button type="button" class="browse-lab-btn" id="btn-browse-lab">Ver lista completa deste laboratório</button>`
+                : ""
+            }
+            ${unidadesHTML}
+          </div>
+          <div class="standby-samples">
+            <span class="section-tag">Consultas Rápidas em ${esc(lab.nome)}</span>
+            <div class="sample-ledger">
+              ${samples
+                .map((s) =>
+                  s.c
+                    ? `<button type="button" class="sample-row" data-open-code="${esc(s.c)}"><span class="sample-code">${esc(s.c)}</span><span class="sample-desc">${esc(s.d)}</span><span class="sample-arrow">→</span></button>`
+                    : `<button type="button" class="sample-row" data-query="${esc(s.q)}"><span class="sample-code">${esc(s.q.toUpperCase())}</span><span class="sample-desc">${esc(s.d)}</span><span class="sample-arrow">→</span></button>`
+                )
+                .join("")}
             </div>
           </div>
-        </div>`;
-    } else {
-      elStage.innerHTML = `
-        <div class="standby-panel">
-          <div class="standby-grid">
-            <div class="standby-intro">
-              <span class="section-tag">Central Unificada</span>
-              <h2>Tudo o que o setor usa, em uma só busca.</h2>
-              <p>Pesquise qualquer código TUSS, nome do Cockpit/MedCrew, sigla médica, regra de sessão, sinônimo ou informativo operacional — sem abrir dezenas de planilhas.</p>
-            </div>
-            <div class="standby-samples">
-              <span class="section-tag">Testes Rápidos</span>
-              <div class="sample-ledger">
-                <button type="button" class="sample-row" data-open-code="40202429"><span class="sample-code">40202429</span><span class="sample-desc">Dossiê 360° (CEMA + Cockpit + AMB 92)</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="cone beam"><span class="sample-code">CONE BEAM</span><span class="sample-desc">Regra Cone Beam 81000510 vs TC Maxila</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="OCT"><span class="sample-code">OCT</span><span class="sample-desc">Sigla + código na Oftalmologia</span><span class="sample-arrow">→</span></button>
-                <button type="button" class="sample-row" data-query="DASA"><span class="sample-code">DASA</span><span class="sample-desc">Informativos de ajuste DASA e Lavoisier</span><span class="sample-arrow">→</span></button>
-              </div>
-            </div>
+        </div>
+      </div>`;
+
+    document.getElementById("btn-browse-lab")?.addEventListener("click", () => renderLabCatalog(lab.slug, activeLabSection, "", 1));
+    bindInteractiveTriggers(elStage);
+  }
+
+  async function renderLabCatalog(slug, section = "all", filter = "", page = 1) {
+    const data = await apiPost("/api/module", { kind: "lab_list", slug, section, filter, page });
+    elStage.innerHTML = `
+      <article class="module-panel">
+        <div class="module-header">
+          <div>
+            <span class="section-tag">Catálogo do Prestador</span>
+            <h2>${esc(data.nome)}</h2>
           </div>
-        </div>`;
-    }
+          <input type="text" id="lab-cat-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar neste laboratório..." />
+        </div>
+        <ul class="ledger-list">
+          ${data.itens
+            .map(
+              (it) => `
+            <li class="ledger-item">
+              <div class="badge-row">
+                <button type="button" class="code-pill" data-open-code="${esc(it.c)}">${esc(it.c)}</button>
+                <span class="tag-pill">${esc(it.s)}</span>
+              </div>
+              <div class="ledger-title">${esc(it.n)}</div>
+            </li>`
+            )
+            .join("")}
+        </ul>
+        <div class="pagination-bar">
+          <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
+          <div class="a11y-group">
+            <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
+            <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
+          </div>
+        </div>
+      </article>`;
+    const elF = document.getElementById("lab-cat-filter");
+    elF.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => renderLabCatalog(slug, section, elF.value, 1), 220);
+    });
+    document.getElementById("pg-prev")?.addEventListener("click", () => renderLabCatalog(slug, section, elF.value, data.page - 1));
+    document.getElementById("pg-next")?.addEventListener("click", () => renderLabCatalog(slug, section, elF.value, data.page + 1));
     bindInteractiveTriggers(elStage);
   }
 
@@ -516,58 +706,35 @@
       )
       .join("");
 
-    const titulo =
-      kind === "siglas" ? "Siglas Médicas" : kind === "sinonimos" ? "Tabela de Sinônimos" : data.titulo;
-
+    const titulo = kind === "siglas" ? "Siglas Médicas" : kind === "sinonimos" ? "Tabela de Sinônimos" : data.titulo;
     const notesHTML =
       data.notas && data.notas.length
-        ? `<div class="notes-box">
-            <strong>Regras e alertas da aba:</strong>
-            <ul>${data.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
-          </div>`
+        ? `<div class="notes-box"><strong>Regras e alertas da aba:</strong><ul>${data.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`
         : "";
 
     let listHTML = "";
     if (kind === "siglas") {
-      listHTML = `<ul class="ledger-list">${data.itens
-        .map((x) => `<li class="amb-row"><span class="code-pill">${esc(x.s)}</span><span>${esc(x.d)}</span></li>`)
-        .join("")}</ul>`;
+      listHTML = `<ul class="ledger-list">${data.itens.map((x) => `<li class="amb-row"><span class="code-pill">${esc(x.s)}</span><span>${esc(x.d)}</span></li>`).join("")}</ul>`;
     } else if (kind === "sinonimos") {
       listHTML = `<ul class="ledger-list">${data.itens
-        .map(
-          (x) => `
-        <li class="ledger-item">
-          <div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button><span class="ledger-extra">${esc(x.e)}</span></div>
-          <div class="ledger-title">${esc(x.s)}</div>
-        </li>`
-        )
+        .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button><span class="ledger-extra">${esc(x.e)}</span></div><div class="ledger-title">${esc(x.s)}</div></li>`)
         .join("")}</ul>`;
     } else {
       listHTML = `<ul class="ledger-list">${data.itens
-        .map(
-          (x) => `
-        <li class="ledger-item">
-          <div class="badge-row">
-            <button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button>
-            ${x.g ? `<span class="tag-pill">${esc(x.g)}</span>` : ""}
-          </div>
-          <div class="ledger-title">${esc(x.n)}</div>
-          ${x.x ? `<div class="ledger-extra">${esc(x.x)}</div>` : ""}
-        </li>`
-        )
+        .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button>${x.g ? `<span class="tag-pill">${esc(x.g)}</span>` : ""}</div><div class="ledger-title">${esc(x.n)}</div>${x.x ? `<div class="ledger-extra">${esc(x.x)}</div>` : ""}</li>`)
         .join("")}</ul>`;
     }
 
     elStage.innerHTML = `
       <div class="module-layout">
-        <aside class="module-sidebar" aria-label="Índice de tabelas">
+        <aside class="module-sidebar" aria-label="Índice de tabelas de apoio">
           <div class="sidebar-head">22 Tabelas + Siglas &amp; Sinônimos</div>
           <div class="sidebar-list">${sidebarHTML}</div>
         </aside>
         <section class="module-panel" aria-label="${esc(titulo)}">
           <div class="module-header">
             <h2>${esc(titulo)}</h2>
-            <input type="text" id="mod-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar nesta tabela..." aria-label="Filtrar nesta tabela" />
+            <input type="text" id="mod-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar nesta tabela..." />
           </div>
           ${notesHTML}
           ${listHTML || `<p class="unit-guidance">Nenhum item encontrado com esse filtro.</p>`}
@@ -581,22 +748,16 @@
         </section>
       </div>`;
 
-    elStage.querySelectorAll("[data-mod-slug]").forEach((btn) => {
-      btn.addEventListener("click", () => renderModuleTabelas(btn.dataset.modKind, btn.dataset.modSlug, "", 1));
-    });
-
+    elStage.querySelectorAll("[data-mod-slug]").forEach((btn) =>
+      btn.addEventListener("click", () => renderModuleTabelas(btn.dataset.modKind, btn.dataset.modSlug, "", 1))
+    );
     const elFilter = document.getElementById("mod-filter");
     elFilter.addEventListener("input", () => {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => renderModuleTabelas(kind, slug, elFilter.value, 1), 220);
     });
-    document.getElementById("pg-prev")?.addEventListener("click", () =>
-      renderModuleTabelas(kind, slug, elFilter.value, data.page - 1)
-    );
-    document.getElementById("pg-next")?.addEventListener("click", () =>
-      renderModuleTabelas(kind, slug, elFilter.value, data.page + 1)
-    );
-
+    document.getElementById("pg-prev")?.addEventListener("click", () => renderModuleTabelas(kind, slug, elFilter.value, data.page - 1));
+    document.getElementById("pg-next")?.addEventListener("click", () => renderModuleTabelas(kind, slug, elFilter.value, data.page + 1));
     bindInteractiveTriggers(elStage);
   }
 
@@ -613,7 +774,7 @@
       .join("");
 
     const sidebarHTML = `
-      <aside class="module-sidebar" aria-label="Índice de protocolos e FAQ">
+      <aside class="module-sidebar" aria-label="Índice de informativos e FAQ">
         <div class="sidebar-head">FAQ &amp; 23 Informativos</div>
         <div class="sidebar-list">
           <button type="button" class="sidebar-btn ${mode === "faq" ? "is-active" : ""}" data-proto-mode="faq">
@@ -631,7 +792,7 @@
         <section class="module-panel" aria-label="Dúvidas Frequentes">
           <div class="module-header">
             <h2>Dúvidas Frequentes</h2>
-            <input type="text" id="proto-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar dúvida..." aria-label="Filtrar dúvidas frequentes" />
+            <input type="text" id="proto-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar dúvida..." />
           </div>
           <ul class="ledger-list">
             ${data.itens
@@ -673,18 +834,14 @@
                 </div>`
               : ""
           }
-          <div class="article-body">
-            ${(inf.paragrafos || []).map((p) => `<p>${esc(p)}</p>`).join("")}
-          </div>
+          <div class="article-body">${(inf.paragrafos || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
         </article>`;
     }
 
     elStage.innerHTML = `<div class="module-layout">${sidebarHTML}${mainHTML}</div>`;
-
-    elStage.querySelectorAll("[data-proto-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => renderModuleProtocolos(btn.dataset.protoMode, "", 1));
-    });
-
+    elStage.querySelectorAll("[data-proto-mode]").forEach((btn) =>
+      btn.addEventListener("click", () => renderModuleProtocolos(btn.dataset.protoMode, "", 1))
+    );
     const elFilter = document.getElementById("proto-filter");
     if (elFilter) {
       elFilter.addEventListener("input", () => {
@@ -700,7 +857,6 @@
         renderModuleProtocolos("faq", elFilter.value, cur + 1);
       });
     }
-
     bindInteractiveTriggers(elStage);
   }
 
@@ -708,8 +864,8 @@
     root.querySelectorAll("[data-open-code]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const code = btn.dataset.openCode;
-        setView("unified", false);
-        elOmnibox.value = code;
+        setView("lab", false);
+        elInput.value = code;
         executarBusca(code);
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
@@ -717,8 +873,8 @@
     root.querySelectorAll("[data-query]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const q = btn.dataset.query;
-        setView("unified", false);
-        elOmnibox.value = q;
+        setView("lab", false);
+        elInput.value = q;
         executarBusca(q);
       });
     });
@@ -741,65 +897,49 @@
     elLimpar.hidden = !q;
 
     if (!q) {
-      if (currentView === "tabelas") return renderModuleTabelas("tabela", activeTabelaSlug, "", 1);
-      if (currentView === "protocolos") return renderModuleProtocolos(activeProtocolMode, "", 1);
-      return renderStandby();
+      renderStandby();
+      return;
     }
 
     try {
-      const scope = currentView === "cema" ? "cema" : "all";
-      const res = await apiPost("/api/query", { q, scope });
+      const res = await apiPost("/api/query", {
+        scope: "lab",
+        lab: activeLabSlug,
+        section: activeLabSection,
+        q,
+      });
 
-      if (res.type === "dossier") return renderDossier(res.dossier);
-      if (res.type === "not_found_cema") {
-        renderDossier(res.dossier);
-        const card = elStage.querySelector(".dossier-card");
-        if (card) {
-          const aviso = document.createElement("div");
-          aviso.className = "supervision-alert";
-          aviso.innerHTML = `<span class="alert-kicker">Contrato CEMA · Não consta</span><span class="alert-body">O código <strong>${esc(res.code)}</strong> não consta nas abas do CEMA nem no De-Para AMB 92 (encaminhar à supervisão se for pedido para o CEMA), mas aparece na Planilha Geral abaixo.</span>`;
-          card.prepend(aviso);
-        }
-        return;
-      }
-      if (res.type === "not_found") {
-        elStage.innerHTML = `
-          <article class="dossier-card">
-            <div class="supervision-alert" role="status">
-              <span class="alert-kicker">Não localizado</span>
-              <span class="alert-body">Não dê negativa direta. O código <strong>${esc(res.code)}</strong> não foi encontrado nas planilhas do CEMA nem nas tabelas da Planilha Geral — encaminhe à supervisão.</span>
-            </div>
-          </article>`;
-        elSrStatus.textContent = `Código ${res.code} não localizado. Encaminhar à supervisão.`;
-        return;
-      }
-      if (res.type === "partial_code") {
+      if (res.type === "cema_result") return renderCemaResult(res);
+      if (res.type === "lab_result") return renderLabResult(res);
+      if (res.type === "lab_search") return renderLabTextMatches(res);
+      if (res.type === "lab_partial") {
         elStage.innerHTML = `
           <article class="dossier-card">
             <div class="dossier-block">
               <div class="block-head">
-                <h3>Códigos iniciados ou contendo "${esc(res.digits)}"</h3>
+                <h3>Códigos em ${esc(res.lab_nome || "Hospital CEMA")} contendo "${esc(res.digits)}"</h3>
                 <span class="block-count">${res.suggestions.length}</span>
               </div>
-              ${res.suggestions
-                .map(
-                  (s) => `
-                <button type="button" class="result-link-btn" data-open-code="${esc(s.code)}">
-                  <div class="badge-row">
-                    <span class="code-pill">${esc(s.code)}</span>
-                    ${s.em_cema ? `<span class="tag-pill">CEMA</span>` : ""}
-                    ${s.especiais ? `<span class="tag-pill">${s.especiais} tabela(s)</span>` : ""}
-                  </div>
-                  <span class="ledger-title">${esc(s.nome)}</span>
-                </button>`
-                )
-                .join("")}
+              ${
+                res.suggestions.length
+                  ? res.suggestions
+                      .map(
+                        (s) => `
+                      <button type="button" class="result-link-btn" data-open-code="${esc(s.code)}">
+                        <div class="badge-row">
+                          <span class="code-pill">${esc(s.code)}</span>
+                          ${s.secao ? `<span class="tag-pill">${esc(s.secao)}</span>` : ""}
+                        </div>
+                        <span class="ledger-title">${esc(s.nome)}</span>
+                      </button>`
+                      )
+                      .join("")
+                  : `<p class="unit-guidance">Nenhum código com "${esc(res.digits)}" consta neste laboratório.</p>`
+              }
             </div>
           </article>`;
         bindInteractiveTriggers(elStage);
-        return;
       }
-      if (res.type === "search") return renderSearchResults(res);
     } catch {
       elStage.innerHTML = `
         <div class="standby-panel">
@@ -818,22 +958,28 @@
       btn.setAttribute("aria-current", active ? "page" : "false");
     });
 
-    const showOmnibox = view === "unified" || view === "cema";
-    elCommandStage.hidden = !showOmnibox;
+    elCommandStage.hidden = view !== "lab";
 
     if (!refreshContent) return;
-
-    if (view === "tabelas") {
-      renderModuleTabelas("tabela", activeTabelaSlug, "", 1);
-    } else if (view === "protocolos") {
-      renderModuleProtocolos(activeProtocolMode, "", 1);
-    } else if (elOmnibox.value.trim()) {
-      executarBusca(elOmnibox.value);
-    } else {
-      renderStandby();
-    }
+    if (view === "tabelas") return renderModuleTabelas("tabela", activeTabelaSlug, "", 1);
+    if (view === "protocolos") return renderModuleProtocolos(activeProtocolMode, "", 1);
+    if (elInput.value.trim()) return executarBusca(elInput.value);
+    renderStandby();
   }
 
+  // Eventos do Seletor de Laboratório
+  elPickerBtn.addEventListener("click", () => {
+    if (elDropdown.hidden) abrirDropdown();
+    else fecharDropdown();
+  });
+  elLabSearch.addEventListener("input", () => renderDropdownOptions(elLabSearch.value));
+  document.addEventListener("click", (e) => {
+    if (!elDropdown.hidden && !e.target.closest(".picker-anchor")) {
+      fecharDropdown();
+    }
+  });
+
+  // Eventos Gerais
   document.querySelectorAll("[data-set-theme]").forEach((btn) =>
     btn.addEventListener("click", () => aplicarTema(btn.dataset.setTheme))
   );
@@ -844,38 +990,41 @@
     btn.addEventListener("click", () => setView(btn.dataset.view, true))
   );
 
-  elOmnibox.addEventListener("input", () => {
+  elInput.addEventListener("input", () => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => executarBusca(elOmnibox.value), 160);
+    debounceTimer = setTimeout(() => executarBusca(elInput.value), 160);
   });
-
   elLimpar.addEventListener("click", () => {
-    elOmnibox.value = "";
+    elInput.value = "";
     executarBusca("");
-    elOmnibox.focus();
+    elInput.focus();
   });
 
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
-      setView("unified", false);
-      elOmnibox.focus();
-      elOmnibox.select();
+      setView("lab", false);
+      elInput.focus();
+      elInput.select();
     } else if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
       e.preventDefault();
-      setView("unified", false);
-      elOmnibox.focus();
-    } else if (e.key === "Escape" && document.activeElement === elOmnibox && elOmnibox.value) {
-      elOmnibox.value = "";
-      executarBusca("");
+      setView("lab", false);
+      elInput.focus();
+    } else if (e.key === "Escape") {
+      if (!elDropdown.hidden) {
+        fecharDropdown();
+        elPickerBtn.focus();
+      } else if (document.activeElement === elInput && elInput.value) {
+        elInput.value = "";
+        executarBusca("");
+      }
     }
   });
 
   aplicarTema(localStorage.getItem(STORAGE_THEME) || "light");
   aplicarFonte(localStorage.getItem(STORAGE_FONT) || "100");
-  renderStandby();
 
   initSession().catch(() => {
-    elStats.textContent = "Erro ao iniciar sessão segura";
+    elStats.textContent = "Erro ao conectar à base segura";
   });
 })();
