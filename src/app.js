@@ -21,6 +21,9 @@
   const recentes = [];
 
   const elCommandStage = document.getElementById("lab-command-stage");
+  const elCommandIntro = document.getElementById("command-intro");
+  const elBtnToggleLabs = document.getElementById("btn-toggle-labs");
+  const elLabPickerWrap = document.getElementById("lab-picker-wrap");
   const elLabFilter = document.getElementById("lab-filter-input");
   const elLabChipsGrid = document.getElementById("lab-chips-grid");
   const elLabActiveName = document.getElementById("lab-active-name");
@@ -33,6 +36,12 @@
   const elStats = document.getElementById("meta-stats");
   const elRecentesWrap = document.getElementById("recentes-wrap");
   const elRecentesList = document.getElementById("recentes-list");
+
+  function setLabPickerOpen(isOpen) {
+    if (!elLabPickerWrap || !elBtnToggleLabs) return;
+    elLabPickerWrap.classList.toggle("is-collapsed", !isOpen);
+    elBtnToggleLabs.setAttribute("aria-expanded", String(isOpen));
+  }
 
   function esc(txt) {
     const d = document.createElement("div");
@@ -50,6 +59,8 @@
 
   function aplicarTema(tema) {
     document.documentElement.setAttribute("data-theme", tema);
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    if (metaScheme) metaScheme.content = tema === "light" ? "light" : "dark";
     localStorage.setItem(STORAGE_THEME, tema);
     document.querySelectorAll("[data-set-theme]").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.setTheme === tema));
@@ -236,15 +247,29 @@
       </section>`;
   }
 
-  function renderApoioBlocks(apoio) {
-    if (!apoio) return "";
-    const specials =
-      apoio.especiais && apoio.especiais.length
-        ? `<section class="dossier-block">
-            <div class="block-head">
-              <h3>Observações das Tabelas de Apoio</h3>
-              <span class="block-count">${apoio.especiais.length}</span>
-            </div>
+  function renderApoioBlocks(apoio, extraAccordions = "") {
+    if (!apoio && !extraAccordions) return "";
+    const accs = [];
+
+    if (extraAccordions) accs.push(extraAccordions);
+
+    if (apoio?.cockpit?.length) {
+      accs.push(`
+        <details class="dossier-acc">
+          <summary>Nomenclatura no Cockpit &amp; MedCrew <span class="acc-count">${apoio.cockpit.length}</span></summary>
+          <div class="dossier-acc-body">
+            <ul class="ledger-list">
+              ${apoio.cockpit.map((k) => `<li class="ledger-item"><div class="ledger-title">${esc(k)}</div></li>`).join("")}
+            </ul>
+          </div>
+        </details>`);
+    }
+
+    if (apoio?.especiais?.length) {
+      accs.push(`
+        <details class="dossier-acc">
+          <summary>Regras nas Tabelas de Apoio <span class="acc-count">${apoio.especiais.length}</span></summary>
+          <div class="dossier-acc-body">
             <ul class="ledger-list">
               ${apoio.especiais
                 .map(
@@ -263,25 +288,30 @@
                 )
                 .join("")}
             </ul>
-          </section>`
-        : "";
+          </div>
+        </details>`);
+    }
 
-    const syns =
-      apoio.sinonimos && apoio.sinonimos.length
-        ? `<section class="dossier-block">
-            <div class="block-head"><h3>Sinônimos</h3></div>
+    if (apoio?.sinonimos?.length) {
+      accs.push(`
+        <details class="dossier-acc">
+          <summary>Sinônimos cadastrados <span class="acc-count">${apoio.sinonimos.length}</span></summary>
+          <div class="dossier-acc-body">
             <ul class="ledger-list">
               ${apoio.sinonimos
                 .map((s) => `<li class="ledger-item"><div class="ledger-title">${esc(s.s)}</div><div class="ledger-extra">${esc(s.e)}</div></li>`)
                 .join("")}
             </ul>
-          </section>`
-        : "";
+          </div>
+        </details>`);
+    }
 
-    const docs =
-      (apoio.faqs && apoio.faqs.length) || (apoio.informativos && apoio.informativos.length)
-        ? `<section class="dossier-block">
-            <div class="block-head"><h3>Protocolos &amp; Dúvidas Relacionadas</h3></div>
+    const totalDocs = (apoio?.faqs?.length || 0) + (apoio?.informativos?.length || 0);
+    if (totalDocs > 0) {
+      accs.push(`
+        <details class="dossier-acc">
+          <summary>FAQ &amp; Informativos relacionados <span class="acc-count">${totalDocs}</span></summary>
+          <div class="dossier-acc-body">
             <ul class="ledger-list">
               ${(apoio.faqs || [])
                 .map((f) => `<li class="ledger-item"><div class="ledger-meta">FAQ #${esc(f.id)}</div><div class="ledger-title">${esc(f.q)}</div><div class="ledger-extra">${esc(f.a)}</div></li>`)
@@ -299,10 +329,11 @@
                 )
                 .join("")}
             </ul>
-          </section>`
-        : "";
+          </div>
+        </details>`);
+    }
 
-    return specials + syns + docs;
+    return accs.length ? `<div class="dossier-accordions">${accs.join("")}</div>` : "";
   }
 
   function renderCemaResult(res) {
@@ -325,7 +356,6 @@
               <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
             </div>
             <h2 class="tuss-official-title">${esc(nome)}</h2>
-            ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
           </div>
           ${renderApoioBlocks(apoio)}
         </article>`;
@@ -337,33 +367,15 @@
 
     const ambs = cema.a || [];
     const temAmbNoLivro = ambs.some((a) => a.l);
+    const dependeDeAmb = (cema.b || []).length === 0 || (cema.s || []).length === 0;
     const blocoAlerta = cema.v
       ? `<div class="supervision-alert" role="alert"><span class="alert-kicker">Ressalva da Supervisão · CEMA</span><span class="alert-body">${esc(cema.v)}</span></div>`
       : "";
 
-    elStage.innerHTML = `
-      <article class="dossier-card">
-        ${blocoAlerta}
-        <div class="dossier-head">
-          <span class="section-tag">Hospital CEMA · Código TUSS</span>
-          <div class="tuss-code-row">
-            <span class="tuss-code-display">${esc(res.code)}</span>
-            <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
-          </div>
-          <h2 class="tuss-official-title">${esc(nome)}</h2>
-          ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
-        </div>
-
-        <div class="units-dossier">
-          ${renderUnidadeColuna("I", "Belém — Matriz", cema.b || [], temAmbNoLivro, false)}
-          ${renderUnidadeColuna("II", "São Bernardo do Campo", cema.s || [], temAmbNoLivro, true)}
-        </div>
-
-        <section class="dossier-block">
-          <div class="block-head">
-            <h3>III · Equivalência na Tabela AMB 92 (CEMA)</h3>
-            <span class="block-count">${ambs.length} ${ambs.length === 1 ? "opção" : "opções"}</span>
-          </div>
+    const ambAccordion = `
+      <details class="dossier-acc" ${dependeDeAmb && ambs.length ? "open" : ""}>
+        <summary>Equivalência na Tabela AMB 92 (CEMA) <span class="acc-count">${ambs.length}</span></summary>
+        <div class="dossier-acc-body">
           ${
             ambs.length
               ? `<p class="amb-rule-callout">
@@ -375,8 +387,27 @@
                 </ul>`
               : `<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>`
           }
-        </section>
-        ${renderApoioBlocks(apoio)}
+        </div>
+      </details>`;
+
+    elStage.innerHTML = `
+      <article class="dossier-card">
+        ${blocoAlerta}
+        <div class="dossier-head">
+          <span class="section-tag">Hospital CEMA · Código TUSS</span>
+          <div class="tuss-code-row">
+            <span class="tuss-code-display">${esc(res.code)}</span>
+            <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
+          </div>
+          <h2 class="tuss-official-title">${esc(nome)}</h2>
+        </div>
+
+        <div class="units-dossier">
+          ${renderUnidadeColuna("I", "Belém — Matriz", cema.b || [], temAmbNoLivro, false)}
+          ${renderUnidadeColuna("II", "São Bernardo do Campo", cema.s || [], temAmbNoLivro, true)}
+        </div>
+
+        ${renderApoioBlocks(apoio, ambAccordion)}
       </article>`;
     bindCopy(res.code);
     bindInteractiveTriggers(elStage);
@@ -395,7 +426,7 @@
       bannerHTML = `
         <div class="verdict-strip is-ok">
           <span class="verdict-kicker">${esc(lab.nome)} · ${esc(secs)}</span>
-          <span class="verdict-headline">CONSTA NO CONTRATO DE ${esc(lab.nome.toUpperCase())}</span>
+          <span class="verdict-headline">LIBERADO NO CONTRATO DE ${esc(lab.nome.toUpperCase())}</span>
           <span class="verdict-sub">Confira a descrição abaixo com o pedido médico e lance o código TUSS ${esc(res.code)}.</span>
         </div>`;
     } else if (res.other_sections && res.other_sections.length) {
@@ -403,7 +434,7 @@
       bannerHTML = `
         <div class="verdict-strip is-amb">
           <span class="verdict-kicker">${esc(lab.nome)} · Filtro: ${esc(res.section)}</span>
-          <span class="verdict-headline">NÃO CONSTA EM "${esc(res.section.toUpperCase())}", MAS CONSTA EM OUTRA CATEGORIA DESTE LAB</span>
+          <span class="verdict-headline">CONSTA EM OUTRA CATEGORIA DESTE LABORATÓRIO</span>
           <span class="verdict-sub">Localizado neste mesmo laboratório em: <strong>${esc(secsOut)}</strong>.</span>
         </div>`;
     } else {
@@ -436,11 +467,11 @@
         </section>`
       : "";
 
-    const blocoInfLab =
+    const infLabAcc =
       lab.informativos && lab.informativos.length
-        ? `<section class="dossier-block">
-            <div class="block-head"><h3>Informativos Específicos deste Prestador</h3></div>
-            <div>
+        ? `<details class="dossier-acc">
+            <summary>Informativos específicos de ${esc(lab.nome)} <span class="acc-count">${lab.informativos.length}</span></summary>
+            <div class="dossier-acc-body">
               ${lab.informativos
                 .map(
                   (inf) => `
@@ -452,7 +483,7 @@
                 )
                 .join("")}
             </div>
-          </section>`
+          </details>`
         : "";
 
     elStage.innerHTML = `
@@ -465,11 +496,9 @@
             <button type="button" class="copy-trigger" id="btn-copiar">Copiar TUSS</button>
           </div>
           <h2 class="tuss-official-title">${esc(nomeOficial)}</h2>
-          ${apoio?.cockpit?.length ? `<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${esc(apoio.cockpit.join(" | "))}</div>` : ""}
         </div>
         ${blocoItensLab}
-        ${blocoInfLab}
-        ${renderApoioBlocks(apoio)}
+        ${renderApoioBlocks(apoio, infLabAcc)}
       </article>`;
 
     bindCopy(res.code);
@@ -1202,9 +1231,14 @@
     elLimpar.hidden = !q;
 
     if (!q) {
+      if (elCommandIntro) elCommandIntro.hidden = false;
+      setLabPickerOpen(true);
       renderStandby();
       return;
     }
+
+    if (elCommandIntro) elCommandIntro.hidden = true;
+    setLabPickerOpen(false);
 
     try {
       const res = await apiPost("/api/query", {
@@ -1266,6 +1300,7 @@
     });
 
     elCommandStage.hidden = view !== "lab";
+    elStage.classList.toggle("is-wide", view !== "lab");
 
     if (!refreshContent) return;
     if (view === "reabilitacao") return renderReabilitacao(activeReabSub, "");
@@ -1273,8 +1308,16 @@
     if (view === "tabelas") return renderModuleTabelas("tabela", activeTabelaSlug, "", 1);
     if (view === "protocolos") return renderModuleProtocolos(activeProtocolMode, "", 1);
     if (elInput.value.trim()) return executarBusca(elInput.value);
+    if (elCommandIntro) elCommandIntro.hidden = false;
+    setLabPickerOpen(true);
     renderStandby();
   }
+
+  elBtnToggleLabs?.addEventListener("click", () => {
+    const isCollapsed = elLabPickerWrap.classList.contains("is-collapsed");
+    setLabPickerOpen(isCollapsed);
+    if (isCollapsed) elLabFilter?.focus();
+  });
 
   elLabFilter.addEventListener("input", () => renderLabChips(elLabFilter.value));
 
