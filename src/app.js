@@ -8,14 +8,16 @@
 
   let sessionToken = "";
   let sessionMeta = null;
-  let sessionModules = { labs: [], tabelas: [], informativos: [] };
-  let currentView = "lab"; // lab | reabilitacao | tabelas | protocolos
+  let sessionModules = { labs: [], ramais_cats: [], tabelas: [], informativos: [] };
+  let currentView = "lab"; // lab | reabilitacao | ramais | tabelas | protocolos
   let activeLabSlug = localStorage.getItem(STORAGE_LAB) || "cema";
   let activeLabSection = "all";
   let activeReabSub = "regras"; // regras | demais | informativo
+  let activeRamaisCat = "all";
   let activeTabelaSlug = "";
   let activeProtocolMode = "faq";
   let debounceTimer = null;
+  let filterSeq = 0;
   const recentes = [];
 
   const elCommandStage = document.getElementById("lab-command-stage");
@@ -93,7 +95,7 @@
     }
 
     const m = sessionMeta;
-    elStats.textContent = `${m.total_labs} LABORATÓRIOS · REABILITAÇÃO · ${m.total_tabelas} TABELAS · ${m.total_faq} FAQ · ${m.total_informativos} INFORMATIVOS`;
+    elStats.textContent = `${m.total_labs} LABORATÓRIOS · REABILITAÇÃO · ${m.total_ramais || 0} RAMAIS · ${m.total_tabelas} TABELAS · ${m.total_faq} FAQ · ${m.total_informativos} INFORMATIVOS`;
 
     renderLabControls();
     if (currentView === "lab" && !elInput.value.trim()) {
@@ -586,19 +588,46 @@
     bindInteractiveTriggers(elStage);
   }
 
+  function bindInlineCopy(root) {
+    root.querySelectorAll("[data-copy-inline]").forEach((btn) =>
+      btn.addEventListener("click", async () => {
+        const val = btn.dataset.copyInline;
+        const origLabel = btn.dataset.copyLabel || btn.textContent;
+        btn.dataset.copyLabel = origLabel;
+        try {
+          await navigator.clipboard.writeText(val);
+          btn.textContent = `${val} · Copiado!`;
+          setTimeout(() => (btn.textContent = origLabel), 1400);
+        } catch {}
+      })
+    );
+  }
+
   async function renderLabCatalog(slug, section = "all", filter = "", page = 1) {
-    elStage.innerHTML = `<div class="standby-panel"><p>Carregando catálogo...</p></div>`;
-    try {
-      const data = await apiPost("/api/module", { kind: "lab_list", slug, section, filter, page });
-      elStage.innerHTML = `
-        <article class="module-panel">
-          <div class="module-header">
-            <div>
-              <span class="section-tag">Catálogo do Prestador</span>
-              <h2>${esc(data.nome)}</h2>
-            </div>
-            <input type="text" id="lab-cat-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar neste laboratório..." />
+    const lab = getActiveLab();
+    elStage.innerHTML = `
+      <article class="module-panel">
+        <div class="module-header">
+          <div>
+            <span class="section-tag">Catálogo do Prestador</span>
+            <h2 id="lab-cat-title">${esc(lab.nome)}</h2>
           </div>
+          <input type="text" id="lab-cat-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar neste laboratório..." />
+        </div>
+        <div id="lab-cat-results"><p class="unit-guidance">Carregando catálogo...</p></div>
+      </article>`;
+
+    const elF = document.getElementById("lab-cat-filter");
+    const elResults = document.getElementById("lab-cat-results");
+    const elTitle = document.getElementById("lab-cat-title");
+
+    async function loadPage(curFilter, curPage) {
+      const seq = ++filterSeq;
+      try {
+        const data = await apiPost("/api/module", { kind: "lab_list", slug, section, filter: curFilter, page: curPage });
+        if (seq !== filterSeq) return;
+        elTitle.textContent = data.nome;
+        elResults.innerHTML = `
           <ul class="ledger-list">
             ${data.itens
               .map(
@@ -619,288 +648,493 @@
               <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
               <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
             </div>
-          </div>
-        </article>`;
-      const elF = document.getElementById("lab-cat-filter");
-      elF.addEventListener("input", () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => renderLabCatalog(slug, section, elF.value, 1), 220);
-      });
-      document.getElementById("pg-prev")?.addEventListener("click", () => renderLabCatalog(slug, section, elF.value, data.page - 1));
-      document.getElementById("pg-next")?.addEventListener("click", () => renderLabCatalog(slug, section, elF.value, data.page + 1));
-      bindInteractiveTriggers(elStage);
-    } catch (err) {
-      elStage.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar catálogo</h2><p>${esc(err.message)}</p></div>`;
+          </div>`;
+        elResults.querySelector("#pg-prev")?.addEventListener("click", () => loadPage(elF.value, data.page - 1));
+        elResults.querySelector("#pg-next")?.addEventListener("click", () => loadPage(elF.value, data.page + 1));
+        bindInteractiveTriggers(elResults);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `<p class="unit-guidance">Erro ao carregar catálogo: ${esc(err.message)}</p>`;
+      }
     }
+
+    elF.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => loadPage(elF.value, 1), 220);
+    });
+    await loadPage(filter, page);
   }
 
   // Aba II Dedicada: Reabilitação & Equipe Multi
   async function renderReabilitacao(sub = activeReabSub, filter = "") {
     activeReabSub = sub;
-    elStage.innerHTML = `<div class="standby-panel"><p>Carregando Reabilitação &amp; Equipe Multi...</p></div>`;
-    try {
-      const data = await apiPost("/api/module", { kind: "reabilitacao", filter });
-
-      let bodyHTML = "";
-      if (sub === "regras") {
-        bodyHTML = data.regras.length
-          ? `<div class="reab-cards-grid">
-              ${data.regras
-                .map(
-                  (r) => `
-                <article class="reab-card">
-                  <div class="reab-card-head">
-                    <span class="reab-spec">${esc(r.g || "Especialidade")}</span>
-                    <div class="reab-meta-right">
-                      ${r.validade ? `<span class="reab-validity">Validade: ${esc(r.validade)}</span>` : ""}
-                      <button type="button" class="code-pill" data-copy-inline="${esc(r.c)}">TUSS ${esc(r.c)} · Copiar</button>
-                    </div>
-                  </div>
-                  <h3 class="reab-proc-title">${esc(r.n)}</h3>
-                  <div class="reab-cols">
-                    ${
-                      r.sessoes
-                        ? `<div class="reab-box is-sessions"><span class="reab-box-title">Quantidade de Sessões</span>${esc(r.sessoes)}</div>`
-                        : ""
-                    }
-                    ${
-                      r.atencao
-                        ? `<div class="reab-box is-attention"><span class="reab-box-title">Atenção Obrigatória</span>${esc(r.atencao)}</div>`
-                        : ""
-                    }
-                  </div>
-                </article>`
-                )
-                .join("")}
-            </div>`
-          : `<div class="standby-panel"><p>Nenhuma especialidade encontrada com "${esc(filter)}".</p></div>`;
-      } else if (sub === "demais") {
-        bodyHTML = `
-          <article class="module-panel">
-            <div class="module-header">
-              <h2>Demais Códigos de Reabilitação (${data.demais.length})</h2>
+    elStage.innerHTML = `
+      <div class="reab-shell">
+        <div class="reab-topbar">
+          <div class="module-header" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
+            <div>
+              <span class="section-tag">Fisio · Acupuntura · T.O. · Nutrição · Psico · Fono</span>
+              <h2>Reabilitação &amp; Equipe Multidisciplinar</h2>
             </div>
-            <ul class="ledger-list">
-              ${data.demais
-                .map(
-                  (it) => `
-                <li class="ledger-item">
-                  <div class="badge-row"><button type="button" class="code-pill" data-copy-inline="${esc(it.c)}">${esc(it.c)} · Copiar</button></div>
-                  <div class="ledger-title">${esc(it.n)}</div>
-                </li>`
-                )
-                .join("")}
-            </ul>
-          </article>`;
-      } else if (data.informativo) {
-        bodyHTML = `
-          <article class="module-panel">
-            <div class="module-header">
-              <div>
-                <span class="section-tag">Orientação Oficial</span>
-                <h2>${esc(data.informativo.titulo)}</h2>
-              </div>
-            </div>
-            <div class="article-body">
-              ${(data.informativo.paragrafos || []).map((p) => `<p>${esc(p)}</p>`).join("")}
-            </div>
-          </article>`;
-      }
-
-      elStage.innerHTML = `
-        <div class="reab-shell">
-          <div class="reab-topbar">
-            <div class="module-header" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
-              <div>
-                <span class="section-tag">Fisio · Acupuntura · T.O. · Nutrição · Psico · Fono</span>
-                <h2>Reabilitação &amp; Equipe Multidisciplinar</h2>
-              </div>
-              <input type="text" id="reab-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar especialidade ou código TUSS..." />
-            </div>
-            <div class="reab-subtabs" role="group" aria-label="Visões de Reabilitação">
-              <button type="button" class="sec-pill ${sub === "regras" ? "is-active" : ""}" data-reab-sub="regras">Regras de Sessões &amp; Validade (${data.regras.length})</button>
-              <button type="button" class="sec-pill ${sub === "demais" ? "is-active" : ""}" data-reab-sub="demais">Demais Códigos (${data.demais.length})</button>
-              <button type="button" class="sec-pill ${sub === "informativo" ? "is-active" : ""}" data-reab-sub="informativo">Informativo Oficial</button>
-            </div>
+            <input type="text" id="reab-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar especialidade ou código TUSS..." />
           </div>
-          ${bodyHTML}
-        </div>`;
+          <div class="reab-subtabs" role="group" aria-label="Visões de Reabilitação">
+            <button type="button" class="sec-pill ${sub === "regras" ? "is-active" : ""}" data-reab-sub="regras">Regras de Sessões &amp; Validade</button>
+            <button type="button" class="sec-pill ${sub === "demais" ? "is-active" : ""}" data-reab-sub="demais">Demais Códigos</button>
+            <button type="button" class="sec-pill ${sub === "informativo" ? "is-active" : ""}" data-reab-sub="informativo">Informativo Oficial</button>
+          </div>
+        </div>
+        <div id="reab-results"><div class="standby-panel"><p>Carregando Reabilitação &amp; Equipe Multi...</p></div></div>
+      </div>`;
 
+    const elF = document.getElementById("reab-filter");
+    const elResults = document.getElementById("reab-results");
+
+    async function loadReab(curSub, curFilter) {
+      activeReabSub = curSub;
       elStage.querySelectorAll("[data-reab-sub]").forEach((btn) =>
-        btn.addEventListener("click", () => renderReabilitacao(btn.dataset.reabSub, filter))
+        btn.classList.toggle("is-active", btn.dataset.reabSub === curSub)
       );
-      const elF = document.getElementById("reab-filter");
-      elF.addEventListener("input", () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => renderReabilitacao(sub === "informativo" ? "regras" : sub, elF.value), 200);
-      });
-      elStage.querySelectorAll("[data-copy-inline]").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          const code = btn.dataset.copyInline;
-          try {
-            await navigator.clipboard.writeText(code);
-            btn.textContent = `${code} · Copiado!`;
-            setTimeout(() => (btn.textContent = `TUSS ${code} · Copiar`), 1400);
-          } catch {}
-        })
-      );
-    } catch (err) {
-      elStage.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Reabilitação</h2><p>${esc(err.message)}</p></div>`;
+      const seq = ++filterSeq;
+      try {
+        const data = await apiPost("/api/module", { kind: "reabilitacao", filter: curFilter });
+        if (seq !== filterSeq) return;
+
+        const btnRegras = elStage.querySelector('[data-reab-sub="regras"]');
+        const btnDemais = elStage.querySelector('[data-reab-sub="demais"]');
+        if (btnRegras) btnRegras.textContent = `Regras de Sessões & Validade (${data.regras.length})`;
+        if (btnDemais) btnDemais.textContent = `Demais Códigos (${data.demais.length})`;
+
+        let bodyHTML = "";
+        if (curSub === "regras") {
+          bodyHTML = data.regras.length
+            ? `<div class="reab-cards-grid">
+                ${data.regras
+                  .map(
+                    (r) => `
+                  <article class="reab-card">
+                    <div class="reab-card-head">
+                      <span class="reab-spec">${esc(r.g || "Especialidade")}</span>
+                      <div class="reab-meta-right">
+                        ${r.validade ? `<span class="reab-validity">Validade: ${esc(r.validade)}</span>` : ""}
+                        <button type="button" class="code-pill" data-copy-inline="${esc(r.c)}">TUSS ${esc(r.c)} · Copiar</button>
+                      </div>
+                    </div>
+                    <h3 class="reab-proc-title">${esc(r.n)}</h3>
+                    <div class="reab-cols">
+                      ${
+                        r.sessoes
+                          ? `<div class="reab-box is-sessions"><span class="reab-box-title">Quantidade de Sessões</span>${esc(r.sessoes)}</div>`
+                          : ""
+                      }
+                      ${
+                        r.atencao
+                          ? `<div class="reab-box is-attention"><span class="reab-box-title">Atenção Obrigatória</span>${esc(r.atencao)}</div>`
+                          : ""
+                      }
+                    </div>
+                  </article>`
+                  )
+                  .join("")}
+              </div>`
+            : `<div class="standby-panel"><p>Nenhuma especialidade encontrada com "${esc(curFilter)}".</p></div>`;
+        } else if (curSub === "demais") {
+          bodyHTML = `
+            <article class="module-panel">
+              <div class="module-header">
+                <h2>Demais Códigos de Reabilitação (${data.demais.length})</h2>
+              </div>
+              <ul class="ledger-list">
+                ${data.demais
+                  .map(
+                    (it) => `
+                  <li class="ledger-item">
+                    <div class="badge-row"><button type="button" class="code-pill" data-copy-inline="${esc(it.c)}">${esc(it.c)} · Copiar</button></div>
+                    <div class="ledger-title">${esc(it.n)}</div>
+                  </li>`
+                  )
+                  .join("")}
+              </ul>
+            </article>`;
+        } else if (data.informativo) {
+          bodyHTML = `
+            <article class="module-panel">
+              <div class="module-header">
+                <div>
+                  <span class="section-tag">Orientação Oficial</span>
+                  <h2>${esc(data.informativo.titulo)}</h2>
+                </div>
+              </div>
+              <div class="article-body">
+                ${(data.informativo.paragrafos || []).map((p) => `<p>${esc(p)}</p>`).join("")}
+              </div>
+            </article>`;
+        }
+
+        elResults.innerHTML = bodyHTML;
+        bindInlineCopy(elResults);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Reabilitação</h2><p>${esc(err.message)}</p></div>`;
+      }
     }
+
+    elStage.querySelectorAll("[data-reab-sub]").forEach((btn) =>
+      btn.addEventListener("click", () => loadReab(btn.dataset.reabSub, elF.value))
+    );
+    elF.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      const targetSub = activeReabSub === "informativo" ? "regras" : activeReabSub;
+      debounceTimer = setTimeout(() => loadReab(targetSub, elF.value), 200);
+    });
+    await loadReab(sub, filter);
   }
 
-  // Aba III (Penúltima): Tabelas de Apoio
+  // Aba III Dedicada: Ramais & Setores de Apoio
+  async function renderRamais(cat = activeRamaisCat, filter = "", page = 1) {
+    activeRamaisCat = cat;
+    const cats = sessionModules.ramais_cats || [];
+    const totalAll = cats.reduce((acc, c) => acc + (c.total || 0), 0);
+
+    elStage.innerHTML = `
+      <div class="reab-shell">
+        <div class="reab-topbar">
+          <div class="module-header" style="border-bottom: 0; padding-bottom: 0; margin-bottom: 0;">
+            <div>
+              <span class="section-tag">Recepções · Hospitais · Exames · Cirurgias · Assiste/PAD · Médicos Tutores</span>
+              <h2>Ramais &amp; Setores de Apoio</h2>
+            </div>
+            <input type="text" id="ramais-filter" class="filter-input" value="${esc(filter)}" placeholder="Buscar setor, unidade, ramal, e-mail ou médico..." />
+          </div>
+          <div class="reab-subtabs" role="group" aria-label="Categorias de Ramais">
+            <button type="button" class="sec-pill ${cat === "all" ? "is-active" : ""}" data-ramal-cat="all">Todos (${totalAll || sessionMeta?.total_ramais || 295})</button>
+            ${cats
+              .map(
+                (c) => `
+              <button type="button" class="sec-pill ${cat === c.nome ? "is-active" : ""}" data-ramal-cat="${esc(c.nome)}">${esc(c.nome)} (${c.total})</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+        <div id="ramais-results"><div class="standby-panel"><p>Carregando Ramais &amp; Setores de Apoio...</p></div></div>
+      </div>`;
+
+    const elF = document.getElementById("ramais-filter");
+    const elResults = document.getElementById("ramais-results");
+
+    async function loadRamais(curCat, curFilter, curPage) {
+      activeRamaisCat = curCat;
+      elStage.querySelectorAll("[data-ramal-cat]").forEach((btn) =>
+        btn.classList.toggle("is-active", btn.dataset.ramalCat === curCat)
+      );
+      const seq = ++filterSeq;
+      try {
+        const data = await apiPost("/api/module", {
+          kind: "ramais",
+          section: curCat,
+          filter: curFilter,
+          page: curPage,
+        });
+        if (seq !== filterSeq) return;
+
+        if (!data.itens.length) {
+          elResults.innerHTML = `<div class="standby-panel"><p>Nenhum ramal ou setor encontrado com "${esc(curFilter)}".</p></div>`;
+          return;
+        }
+
+        const cardsHTML = data.itens
+          .map((it) => {
+            const podeCopiar = it.contato && it.contato !== "Informação sem ramal preenchido" && it.contato !== "Ramal não informado na planilha";
+            return `
+              <article class="ramal-card">
+                <div class="ramal-card-top">
+                  <span class="ramal-sub">${esc(it.subsecao)}</span>
+                  <span class="tag-pill">${esc(it.categoria)}</span>
+                </div>
+                <h3 class="ramal-title">${esc(it.titulo)}</h3>
+                ${
+                  it.contato
+                    ? `<div class="ramal-contact-row">
+                        <span class="ramal-contact-val">${esc(it.contato)}</span>
+                        ${
+                          podeCopiar
+                            ? `<button type="button" class="copy-trigger" data-copy-inline="${esc(it.contato)}">Copiar</button>`
+                            : ""
+                        }
+                      </div>`
+                    : ""
+                }
+                ${it.observacao ? `<p class="ramal-obs">${esc(it.observacao)}</p>` : ""}
+                ${it.extra ? `<p class="ramal-obs">${esc(it.extra)}</p>` : ""}
+              </article>`;
+          })
+          .join("");
+
+        elResults.innerHTML = `
+          <div class="ramais-grid">${cardsHTML}</div>
+          <div class="pagination-bar">
+            <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
+            <div class="a11y-group">
+              <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
+              <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
+            </div>
+          </div>`;
+
+        elResults.querySelector("#pg-prev")?.addEventListener("click", () => loadRamais(activeRamaisCat, elF.value, data.page - 1));
+        elResults.querySelector("#pg-next")?.addEventListener("click", () => loadRamais(activeRamaisCat, elF.value, data.page + 1));
+        bindInlineCopy(elResults);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Ramais</h2><p>${esc(err.message)}</p></div>`;
+      }
+    }
+
+    elStage.querySelectorAll("[data-ramal-cat]").forEach((btn) =>
+      btn.addEventListener("click", () => loadRamais(btn.dataset.ramalCat, elF.value, 1))
+    );
+    elF.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => loadRamais(activeRamaisCat, elF.value, 1), 200);
+    });
+    await loadRamais(cat, filter, page);
+  }
+
+  // Aba IV (Penúltima): Tabelas de Apoio
   async function renderModuleTabelas(kind = "tabela", slug = activeTabelaSlug, filter = "", page = 1) {
     if (!slug && kind === "tabela") {
       slug = sessionModules.tabelas[0]?.slug || "ressonancia";
     }
     activeTabelaSlug = kind === "tabela" ? slug : kind;
-    elStage.innerHTML = `<div class="standby-panel"><p>Carregando tabela de apoio...</p></div>`;
 
-    try {
-      const data = await apiPost("/api/module", { kind, slug, filter, page });
+    const sidebarItems = [
+      { kind: "siglas", slug: "siglas", titulo: "Siglas Médicas", count: sessionMeta?.total_siglas || "" },
+      { kind: "sinonimos", slug: "sinonimos", titulo: "Tabela de Sinônimos", count: sessionMeta?.total_sinonimos || "" },
+      ...sessionModules.tabelas.map((t) => ({ kind: "tabela", slug: t.slug, titulo: t.titulo, count: t.count })),
+    ];
+    const tituloInicial =
+      kind === "siglas"
+        ? "Siglas Médicas"
+        : kind === "sinonimos"
+          ? "Tabela de Sinônimos"
+          : sessionModules.tabelas.find((t) => t.slug === slug)?.titulo || "Tabela de Apoio";
 
-      const sidebarItems = [
-        { kind: "siglas", slug: "siglas", titulo: "Siglas Médicas", count: sessionMeta?.total_siglas || "" },
-        { kind: "sinonimos", slug: "sinonimos", titulo: "Tabela de Sinônimos", count: sessionMeta?.total_sinonimos || "" },
-        ...sessionModules.tabelas.map((t) => ({ kind: "tabela", slug: t.slug, titulo: t.titulo, count: t.count })),
-      ];
+    const sidebarHTML = sidebarItems
+      .map(
+        (it) => `
+      <button type="button" class="sidebar-btn ${it.slug === activeTabelaSlug ? "is-active" : ""}" data-mod-kind="${esc(it.kind)}" data-mod-slug="${esc(it.slug)}">
+        <span>${esc(it.titulo)}</span>
+        <span class="sidebar-count">${esc(it.count)}</span>
+      </button>`
+      )
+      .join("");
 
-      const sidebarHTML = sidebarItems
-        .map(
-          (it) => `
-        <button type="button" class="sidebar-btn ${it.slug === activeTabelaSlug ? "is-active" : ""}" data-mod-kind="${esc(it.kind)}" data-mod-slug="${esc(it.slug)}">
-          <span>${esc(it.titulo)}</span>
-          <span class="sidebar-count">${esc(it.count)}</span>
-        </button>`
-        )
-        .join("");
+    elStage.innerHTML = `
+      <div class="module-layout">
+        <aside class="module-sidebar" aria-label="Índice de tabelas de apoio">
+          <div class="sidebar-head">${sessionModules.tabelas.length} Tabelas + Siglas &amp; Sinônimos</div>
+          <div class="sidebar-list">${sidebarHTML}</div>
+        </aside>
+        <section class="module-panel" aria-label="${esc(tituloInicial)}">
+          <div class="module-header">
+            <h2 id="mod-title">${esc(tituloInicial)}</h2>
+            <input type="text" id="mod-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar nesta tabela..." />
+          </div>
+          <div id="mod-results"><p class="unit-guidance">Carregando tabela de apoio...</p></div>
+        </section>
+      </div>`;
 
-      const titulo = kind === "siglas" ? "Siglas Médicas" : kind === "sinonimos" ? "Tabela de Sinônimos" : data.titulo;
-      const notesHTML =
-        data.notas && data.notas.length
-          ? `<div class="notes-box"><strong>Regras e alertas da aba:</strong><ul>${data.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`
-          : "";
+    const elFilter = document.getElementById("mod-filter");
+    const elResults = document.getElementById("mod-results");
+    const elTitle = document.getElementById("mod-title");
+    let curKind = kind;
+    let curSlug = slug;
 
-      let listHTML = "";
-      if (kind === "siglas") {
-        listHTML = `<ul class="ledger-list">${data.itens.map((x) => `<li class="amb-row"><span class="code-pill">${esc(x.s)}</span><span>${esc(x.d)}</span></li>`).join("")}</ul>`;
-      } else if (kind === "sinonimos") {
-        listHTML = `<ul class="ledger-list">${data.itens
-          .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button><span class="ledger-extra">${esc(x.e)}</span></div><div class="ledger-title">${esc(x.s)}</div></li>`)
-          .join("")}</ul>`;
-      } else {
-        listHTML = `<ul class="ledger-list">${data.itens
-          .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button>${x.g ? `<span class="tag-pill">${esc(x.g)}</span>` : ""}</div><div class="ledger-title">${esc(x.n)}</div>${x.x ? `<div class="ledger-extra">${esc(x.x)}</div>` : ""}</li>`)
-          .join("")}</ul>`;
-      }
-
-      elStage.innerHTML = `
-        <div class="module-layout">
-          <aside class="module-sidebar" aria-label="Índice de tabelas de apoio">
-            <div class="sidebar-head">${sessionModules.tabelas.length} Tabelas + Siglas &amp; Sinônimos</div>
-            <div class="sidebar-list">${sidebarHTML}</div>
-          </aside>
-          <section class="module-panel" aria-label="${esc(titulo)}">
-            <div class="module-header">
-              <h2>${esc(titulo)}</h2>
-              <input type="text" id="mod-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar nesta tabela..." />
-            </div>
-            ${notesHTML}
-            ${listHTML || `<p class="unit-guidance">Nenhum item encontrado com esse filtro.</p>`}
-            <div class="pagination-bar">
-              <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
-              <div class="a11y-group">
-                <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
-                <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
-              </div>
-            </div>
-          </section>
-        </div>`;
-
+    async function loadTabela(nextKind, nextSlug, curFilter, curPage) {
+      curKind = nextKind;
+      curSlug = nextSlug;
+      activeTabelaSlug = nextKind === "tabela" ? nextSlug : nextKind;
       elStage.querySelectorAll("[data-mod-slug]").forEach((btn) =>
-        btn.addEventListener("click", () => renderModuleTabelas(btn.dataset.modKind, btn.dataset.modSlug, "", 1))
+        btn.classList.toggle("is-active", btn.dataset.modSlug === activeTabelaSlug)
       );
-      const elFilter = document.getElementById("mod-filter");
-      elFilter.addEventListener("input", () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => renderModuleTabelas(kind, slug, elFilter.value, 1), 220);
-      });
-      document.getElementById("pg-prev")?.addEventListener("click", () => renderModuleTabelas(kind, slug, elFilter.value, data.page - 1));
-      document.getElementById("pg-next")?.addEventListener("click", () => renderModuleTabelas(kind, slug, elFilter.value, data.page + 1));
-      bindInteractiveTriggers(elStage);
-    } catch (err) {
-      elStage.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Tabelas de Apoio</h2><p>${esc(err.message)}. Tente recarregar a página.</p></div>`;
+      const seq = ++filterSeq;
+      try {
+        const data = await apiPost("/api/module", { kind: nextKind, slug: nextSlug, filter: curFilter, page: curPage });
+        if (seq !== filterSeq) return;
+
+        const titulo = nextKind === "siglas" ? "Siglas Médicas" : nextKind === "sinonimos" ? "Tabela de Sinônimos" : data.titulo;
+        elTitle.textContent = titulo;
+        const notesHTML =
+          data.notas && data.notas.length
+            ? `<div class="notes-box"><strong>Regras e alertas da aba:</strong><ul>${data.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`
+            : "";
+
+        let listHTML = "";
+        if (nextKind === "siglas") {
+          listHTML = `<ul class="ledger-list">${data.itens.map((x) => `<li class="amb-row"><span class="code-pill">${esc(x.s)}</span><span>${esc(x.d)}</span></li>`).join("")}</ul>`;
+        } else if (nextKind === "sinonimos") {
+          listHTML = `<ul class="ledger-list">${data.itens
+            .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button><span class="ledger-extra">${esc(x.e)}</span></div><div class="ledger-title">${esc(x.s)}</div></li>`)
+            .join("")}</ul>`;
+        } else {
+          listHTML = `<ul class="ledger-list">${data.itens
+            .map((x) => `<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${esc(x.c)}">${esc(x.c)}</button>${x.g ? `<span class="tag-pill">${esc(x.g)}</span>` : ""}</div><div class="ledger-title">${esc(x.n)}</div>${x.x ? `<div class="ledger-extra">${esc(x.x)}</div>` : ""}</li>`)
+            .join("")}</ul>`;
+        }
+
+        elResults.innerHTML = `
+          ${notesHTML}
+          ${data.itens.length ? listHTML : `<p class="unit-guidance">Nenhum item encontrado com esse filtro.</p>`}
+          <div class="pagination-bar">
+            <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
+            <div class="a11y-group">
+              <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
+              <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
+            </div>
+          </div>`;
+
+        elResults.querySelector("#pg-prev")?.addEventListener("click", () => loadTabela(curKind, curSlug, elFilter.value, data.page - 1));
+        elResults.querySelector("#pg-next")?.addEventListener("click", () => loadTabela(curKind, curSlug, elFilter.value, data.page + 1));
+        bindInteractiveTriggers(elResults);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `<p class="unit-guidance">Erro ao carregar Tabelas de Apoio: ${esc(err.message)}.</p>`;
+      }
     }
+
+    elStage.querySelectorAll("[data-mod-slug]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        elFilter.value = "";
+        loadTabela(btn.dataset.modKind, btn.dataset.modSlug, "", 1);
+      })
+    );
+    elFilter.addEventListener("input", () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => loadTabela(curKind, curSlug, elFilter.value, 1), 220);
+    });
+    await loadTabela(kind, slug, filter, page);
   }
 
-  // Aba IV (Última): Informativos & FAQ
+  // Aba V (Última): Informativos & FAQ
   async function renderModuleProtocolos(mode = activeProtocolMode, filter = "", page = 1) {
     activeProtocolMode = mode;
-    elStage.innerHTML = `<div class="standby-panel"><p>Carregando Informativos &amp; FAQ...</p></div>`;
 
-    try {
-      const infListHTML = sessionModules.informativos
-        .map(
-          (inf) => `
-        <button type="button" class="sidebar-btn ${mode === `inf:${inf.slug}` ? "is-active" : ""}" data-proto-mode="inf:${esc(inf.slug)}">
-          <span>${esc(inf.titulo)}</span>
-        </button>`
-        )
-        .join("");
+    const infListHTML = sessionModules.informativos
+      .map(
+        (inf) => `
+      <button type="button" class="sidebar-btn ${mode === `inf:${inf.slug}` ? "is-active" : ""}" data-proto-mode="inf:${esc(inf.slug)}">
+        <span>${esc(inf.titulo)}</span>
+      </button>`
+      )
+      .join("");
 
-      const sidebarHTML = `
-        <aside class="module-sidebar" aria-label="Índice de informativos e FAQ">
-          <div class="sidebar-head">FAQ &amp; ${sessionModules.informativos.length} Informativos</div>
-          <div class="sidebar-list">
-            <button type="button" class="sidebar-btn ${mode === "faq" ? "is-active" : ""}" data-proto-mode="faq">
-              <span>Dúvidas Frequentes (FAQ)</span>
-              <span class="sidebar-count">${sessionMeta?.total_faq || 60}</span>
-            </button>
-            ${infListHTML}
+    const sidebarHTML = `
+      <aside class="module-sidebar" aria-label="Índice de informativos e FAQ">
+        <div class="sidebar-head">FAQ &amp; ${sessionModules.informativos.length} Informativos</div>
+        <div class="sidebar-list">
+          <button type="button" class="sidebar-btn ${mode === "faq" ? "is-active" : ""}" data-proto-mode="faq">
+            <span>Dúvidas Frequentes (FAQ)</span>
+            <span class="sidebar-count">${sessionMeta?.total_faq || 60}</span>
+          </button>
+          ${infListHTML}
+        </div>
+      </aside>`;
+
+    elStage.innerHTML = `
+      <div class="module-layout">
+        ${sidebarHTML}
+        <div id="proto-main">
+          <section class="module-panel"><p class="unit-guidance">Carregando Informativos &amp; FAQ...</p></section>
+        </div>
+      </div>`;
+
+    const elMain = document.getElementById("proto-main");
+
+    function mountFaqShell(initialFilter) {
+      elMain.innerHTML = `
+        <section class="module-panel" aria-label="Dúvidas Frequentes">
+          <div class="module-header">
+            <h2>Dúvidas Frequentes</h2>
+            <input type="text" id="proto-filter" class="filter-input" value="${esc(initialFilter)}" placeholder="Filtrar dúvida..." />
           </div>
-        </aside>`;
+          <div id="proto-results"><p class="unit-guidance">Carregando perguntas...</p></div>
+        </section>`;
 
-      let mainHTML = "";
-      if (mode === "faq") {
-        const data = await apiPost("/api/module", { kind: "faq", filter, page });
-        mainHTML = `
-          <section class="module-panel" aria-label="Dúvidas Frequentes">
-            <div class="module-header">
-              <h2>Dúvidas Frequentes</h2>
-              <input type="text" id="proto-filter" class="filter-input" value="${esc(filter)}" placeholder="Filtrar dúvida..." />
+      const elFilter = document.getElementById("proto-filter");
+      elFilter.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => loadFaqResults(elFilter.value, 1), 220);
+      });
+    }
+
+    async function loadFaqResults(curFilter, curPage) {
+      const seq = ++filterSeq;
+      const elFilter = document.getElementById("proto-filter");
+      const elResults = document.getElementById("proto-results");
+      if (!elResults) return;
+      try {
+        const data = await apiPost("/api/module", { kind: "faq", filter: curFilter, page: curPage });
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `
+          ${
+            data.itens.length
+              ? `<ul class="ledger-list">
+                  ${data.itens
+                    .map(
+                      (f) => `
+                    <li class="ledger-item">
+                      <div class="ledger-meta">FAQ #${esc(f.id)} ${f.codes.map((c) => `· <button type="button" class="code-pill" data-open-code="${esc(c)}">${esc(c)}</button>`).join(" ")}</div>
+                      <div class="ledger-title">${esc(f.q)}</div>
+                      <div class="ledger-extra">${esc(f.a)}</div>
+                    </li>`
+                    )
+                    .join("")}
+                </ul>`
+              : `<p class="unit-guidance">Nenhuma dúvida encontrada para "${esc(curFilter)}".</p>`
+          }
+          <div class="pagination-bar">
+            <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
+            <div class="a11y-group">
+              <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
+              <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
             </div>
-            <ul class="ledger-list">
-              ${data.itens
-                .map(
-                  (f) => `
-                <li class="ledger-item">
-                  <div class="ledger-meta">FAQ #${esc(f.id)} ${f.codes.map((c) => `· <button type="button" class="code-pill" data-open-code="${esc(c)}">${esc(c)}</button>`).join(" ")}</div>
-                  <div class="ledger-title">${esc(f.q)}</div>
-                  <div class="ledger-extra">${esc(f.a)}</div>
-                </li>`
-                )
-                .join("")}
-            </ul>
-            <div class="pagination-bar">
-              <span>Total: ${data.total} · Página ${data.page} de ${data.pages}</span>
-              <div class="a11y-group">
-                <button type="button" class="page-btn" id="pg-prev" ${data.page <= 1 ? "disabled" : ""}>Anterior</button>
-                <button type="button" class="page-btn" id="pg-next" ${data.page >= data.pages ? "disabled" : ""}>Próxima</button>
-              </div>
-            </div>
-          </section>`;
-      } else {
-        const slug = mode.replace(/^inf:/, "");
+          </div>`;
+
+        elResults.querySelector("#pg-prev")?.addEventListener("click", () => loadFaqResults(elFilter ? elFilter.value : curFilter, data.page - 1));
+        elResults.querySelector("#pg-next")?.addEventListener("click", () => loadFaqResults(elFilter ? elFilter.value : curFilter, data.page + 1));
+        bindInteractiveTriggers(elResults);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elResults.innerHTML = `<p class="unit-guidance">Erro ao carregar FAQ: ${esc(err.message)}</p>`;
+      }
+    }
+
+    async function switchProtoMode(nextMode, nextFilter = "", nextPage = 1) {
+      activeProtocolMode = nextMode;
+      elStage.querySelectorAll(".module-sidebar [data-proto-mode]").forEach((btn) =>
+        btn.classList.toggle("is-active", btn.dataset.protoMode === nextMode)
+      );
+
+      if (nextMode === "faq") {
+        if (!document.getElementById("proto-filter")) {
+          mountFaqShell(nextFilter);
+        }
+        await loadFaqResults(nextFilter, nextPage);
+        return;
+      }
+
+      const seq = ++filterSeq;
+      try {
+        const slug = nextMode.replace(/^inf:/, "");
         const inf = await apiPost("/api/module", { kind: "informativo", slug });
-        mainHTML = `
+        if (seq !== filterSeq) return;
+        elMain.innerHTML = `
           <article class="module-panel">
             <div class="module-header">
               <div>
                 <span class="section-tag">${esc(inf.categoria)}</span>
                 <h2>${esc(inf.titulo)}</h2>
               </div>
-              <button type="button" class="back-btn" data-proto-mode="faq">Ver FAQ</button>
+              <button type="button" class="back-btn" id="btn-back-faq">Ver FAQ</button>
             </div>
             ${
               inf.codes && inf.codes.length
@@ -912,31 +1146,18 @@
             }
             <div class="article-body">${(inf.paragrafos || []).map((p) => `<p>${esc(p)}</p>`).join("")}</div>
           </article>`;
+        elMain.querySelector("#btn-back-faq")?.addEventListener("click", () => switchProtoMode("faq", "", 1));
+        bindInteractiveTriggers(elMain);
+      } catch (err) {
+        if (seq !== filterSeq) return;
+        elMain.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Protocolo</h2><p>${esc(err.message)}</p></div>`;
       }
-
-      elStage.innerHTML = `<div class="module-layout">${sidebarHTML}${mainHTML}</div>`;
-      elStage.querySelectorAll("[data-proto-mode]").forEach((btn) =>
-        btn.addEventListener("click", () => renderModuleProtocolos(btn.dataset.protoMode, "", 1))
-      );
-      const elFilter = document.getElementById("proto-filter");
-      if (elFilter) {
-        elFilter.addEventListener("input", () => {
-          clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(() => renderModuleProtocolos("faq", elFilter.value, 1), 220);
-        });
-        document.getElementById("pg-prev")?.addEventListener("click", () => {
-          const cur = parseInt(elStage.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1] || "1", 10);
-          renderModuleProtocolos("faq", elFilter.value, cur - 1);
-        });
-        document.getElementById("pg-next")?.addEventListener("click", () => {
-          const cur = parseInt(elStage.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1] || "1", 10);
-          renderModuleProtocolos("faq", elFilter.value, cur + 1);
-        });
-      }
-      bindInteractiveTriggers(elStage);
-    } catch (err) {
-      elStage.innerHTML = `<div class="standby-panel"><h2>Erro ao carregar Protocolos</h2><p>${esc(err.message)}</p></div>`;
     }
+
+    elStage.querySelectorAll(".module-sidebar [data-proto-mode]").forEach((btn) =>
+      btn.addEventListener("click", () => switchProtoMode(btn.dataset.protoMode, "", 1))
+    );
+    await switchProtoMode(mode, filter, page);
   }
 
   function bindInteractiveTriggers(root) {
@@ -1035,6 +1256,8 @@
   }
 
   function setView(view, refreshContent = true) {
+    clearTimeout(debounceTimer);
+    filterSeq += 1;
     currentView = view;
     document.querySelectorAll("[data-view]").forEach((btn) => {
       const active = btn.dataset.view === view;
@@ -1046,6 +1269,7 @@
 
     if (!refreshContent) return;
     if (view === "reabilitacao") return renderReabilitacao(activeReabSub, "");
+    if (view === "ramais") return renderRamais(activeRamaisCat, "", 1);
     if (view === "tabelas") return renderModuleTabelas("tabela", activeTabelaSlug, "", 1);
     if (view === "protocolos") return renderModuleProtocolos(activeProtocolMode, "", 1);
     if (elInput.value.trim()) return executarBusca(elInput.value);

@@ -75,8 +75,12 @@ function getIndex() {
     ...i,
     search: norm(`${i.titulo} ${i.categoria} ${i.paragrafos.join(" ")}`),
   }));
+  const ramaisNorm = (DATA.ramais?.itens || []).map((r) => ({
+    ...r,
+    search: norm(`${r.categoria} ${r.subsecao} ${r.titulo} ${r.contato} ${r.observacao} ${r.extra || ""}`),
+  }));
 
-  searchIndex = { faqById, infBySlug, labsIndex, cemaList, siglasNorm, tabelasNorm, faqNorm, infNorm };
+  searchIndex = { faqById, infBySlug, labsIndex, cemaList, siglasNorm, tabelasNorm, faqNorm, infNorm, ramaisNorm };
   return searchIndex;
 }
 
@@ -413,6 +417,32 @@ function handleModule(body) {
     return { kind, regras, demais, informativo: r.informativo };
   }
 
+  if (kind === "ramais") {
+    let list = section && section !== "all" ? idx.ramaisNorm.filter((r) => r.categoria === section) : idx.ramaisNorm;
+    if (tokens.length) list = list.filter((r) => matchesAllTokens(r.search, tokens));
+    const perPage = 60;
+    const pages = Math.max(1, Math.ceil(list.length / perPage));
+    const itens = list
+      .slice((page - 1) * perPage, page * perPage)
+      .map(({ categoria, subsecao, titulo, contato, observacao, extra }) => ({
+        categoria,
+        subsecao,
+        titulo,
+        contato,
+        observacao,
+        extra,
+      }));
+    return {
+      kind,
+      descricao: DATA.ramais?.descricao || "",
+      categorias: DATA.ramais?.categorias || [],
+      total: list.length,
+      page,
+      pages,
+      itens,
+    };
+  }
+
   if (kind === "lab_list") {
     const lab = idx.labsIndex[slug];
     if (!lab) return { error: "Laboratório não encontrado" };
@@ -514,6 +544,7 @@ export default {
         meta: DATA.meta,
         modules: {
           labs: DATA.labs_meta,
+          ramais_cats: DATA.ramais?.categorias || [],
           tabelas: DATA.tabelas.map((t) => ({
             slug: t.slug,
             titulo: t.titulo,

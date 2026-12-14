@@ -206,13 +206,13 @@ body {
 }
 .nav-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55rem;
 }
-@media (max-width: 52rem) {
+@media (max-width: 64rem) {
   .nav-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 30rem) {
+@media (max-width: 32rem) {
   .nav-tabs { grid-template-columns: 1fr; }
 }
 .nav-tab {
@@ -221,9 +221,9 @@ body {
   color: var(--ink);
   border: 1.5px solid var(--hairline);
   border-radius: var(--radius);
-  padding: 0.75rem 0.95rem;
+  padding: 0.68rem 0.78rem;
   font-family: inherit;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -584,6 +584,68 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .article-body p { margin: 0; }
 .back-btn { appearance: none; background: transparent; color: var(--ink); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 0.35rem 0.75rem; font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
 .back-btn:hover { border-color: var(--hairline-strong); }
+
+/* Módulo Ramais & Setores Apoio */
+.ramais-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+  gap: 0.85rem;
+}
+.ramal-card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.ramal-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ramal-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+.ramal-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.ramal-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.ramal-contact-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  background: var(--info-bg);
+  color: var(--info-ink);
+  border-radius: var(--radius);
+  word-break: break-word;
+}
+.ramal-obs {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  white-space: pre-line;
+}
+html[data-theme="hc"] .ramal-card { border-width: 2px; }
 
 .colophon { border-top: 1px solid var(--hairline); background: var(--surface); padding: 1rem 0; font-size: 0.78rem; color: var(--ink-muted); }
 .colophon-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; }
