@@ -1,29 +1,96 @@
 /* ==========================================================================
-   Portal Operacional Prevent Senior · v5.0
-   Design System: Profound + Akai + Qatalog + Remote (Minimalismo Funcional)
-   Acessibilidade: WCAG AAA · Claro / Escuro / Alto Contraste · Escala 90–130%
+   Portal Operacional Prevent Senior · v6.0
+   Identidade Visual: Fusão Real Akai + Profound (Obsidian Architectural)
+   - Canvas Obsidian (#060608) + Trilhos Hairline Profound (rgba 255,255,255,.08)
+   - Halo Atmosférico Cryo-Mint Akai (#99F6E4 / #CFFAFE) + CTAs Brancos Puros
+   - Cantos Arquitetônicos (2px–6px), Matriz Hairline sem ruído visual
+   - Alternância 1-clique: Escuro (Padrão) · Claro · Alto Contraste · Fonte 90–130%
    ========================================================================== */
 
-:root {
-  color-scheme: light dark;
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
 
-  /* Superfícies & Tinta (Claro ultra-limpo padrão) */
-  --bg: #fafafa;
+  --bg: #050607;
+  --surface: #0b0c0f;
+  --surface-elevated: #111318;
+  --surface-subtle: #14161c;
+  --surface-hover: #191c24;
+
+  --ink: #f7f8f8;
+  --ink-secondary: #c8ccd4;
+  --ink-muted: #7e8490;
+
+  --hairline: rgba(255, 255, 255, 0.085);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --rail: rgba(255, 255, 255, 0.065);
+
+  /* Assinatura Akai (Cryo-Mint) + Profound (Pure White CTA) */
+  --cryo: #a7f3ec;
+  --cryo-dim: rgba(167, 243, 236, 0.12);
+  --cryo-glow: rgba(167, 243, 236, 0.24);
+  --accent: #ffffff;
+  --accent-ink: #050607;
+  --focus: #a7f3ec;
+
+  /* Semântica operacional em Obsidian */
+  --ok-bg: rgba(16, 185, 129, 0.1);
+  --ok-border: rgba(52, 211, 153, 0.35);
+  --ok-ink: #a7f3d0;
+  --ok-bar: #34d399;
+
+  --amb-bg: rgba(245, 158, 11, 0.1);
+  --amb-border: rgba(251, 191, 36, 0.35);
+  --amb-ink: #fde68a;
+  --amb-bar: #fbbf24;
+
+  --sup-bg: rgba(239, 68, 68, 0.11);
+  --sup-border: rgba(248, 113, 113, 0.38);
+  --sup-ink: #fecaca;
+  --sup-bar: #f87171;
+
+  --warn-bg: rgba(249, 115, 22, 0.11);
+  --warn-border: rgba(251, 146, 60, 0.35);
+  --warn-ink: #fed7aa;
+  --warn-bar: #fb923c;
+
+  --info-bg: rgba(255, 255, 255, 0.035);
+  --info-ink: #d4d7de;
+  --info-bar: #a7f3ec;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius: 6px;
+
+  --shadow-console: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--hairline);
+  --shadow-focus: 0 0 0 2px rgba(167, 243, 236, 0.28);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tema Claro Arquitetural (alternativa 1 clique) */
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7f8;
   --surface: #ffffff;
-  --surface-subtle: #f4f4f5;
-  --surface-hover: #eceef1;
-  --ink: #09090b;
-  --ink-secondary: #3f3f46;
-  --ink-muted: #71717a;
-  --hairline: #e4e4e7;
-  --hairline-strong: #d4d4d8;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f1f2f4;
+  --surface-hover: #e8eaee;
 
-  /* Acento monocromático executivo (estilo Profound / Akai) */
-  --accent: #18181b;
+  --ink: #090a0c;
+  --ink-secondary: #32363e;
+  --ink-muted: #666c78;
+
+  --hairline: rgba(9, 10, 12, 0.1);
+  --hairline-strong: rgba(9, 10, 12, 0.2);
+  --rail: rgba(9, 10, 12, 0.07);
+
+  --cryo: #0d9488;
+  --cryo-dim: rgba(13, 148, 136, 0.1);
+  --cryo-glow: rgba(13, 148, 136, 0.16);
+  --accent: #090a0c;
   --accent-ink: #ffffff;
-  --focus: #2563eb;
+  --focus: #0d9488;
 
-  /* Semântica operacional (contraste AA/AAA) */
   --ok-bg: #ecfdf5;
   --ok-border: #a7f3d0;
   --ok-ink: #065f46;
@@ -44,66 +111,12 @@
   --warn-ink: #9a3412;
   --warn-bar: #ea580c;
 
-  --info-bg: #f4f4f5;
-  --info-ink: #27272a;
-  --info-bar: #52525b;
+  --info-bg: #f4f5f7;
+  --info-ink: #1f2329;
+  --info-bar: #0d9488;
 
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
-
-  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
-  --shadow-sm: 0 2px 8px rgba(9, 9, 11, 0.05), 0 1px 2px rgba(9, 9, 11, 0.03);
-  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
-
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-}
-
-/* Tema Escuro (Akai / Profound Dark) */
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #09090b;
-  --surface: #111113;
-  --surface-subtle: #18181b;
-  --surface-hover: #222226;
-  --ink: #fafafa;
-  --ink-secondary: #d4d4d8;
-  --ink-muted: #a1a1aa;
-  --hairline: #27272a;
-  --hairline-strong: #3f3f46;
-
-  --accent: #fafafa;
-  --accent-ink: #09090b;
-  --focus: #60a5fa;
-
-  --ok-bg: #052e16;
-  --ok-border: #166534;
-  --ok-ink: #bbf7d0;
-  --ok-bar: #34d399;
-
-  --amb-bg: #2e1a05;
-  --amb-border: #854d0e;
-  --amb-ink: #fde68a;
-  --amb-bar: #fbbf24;
-
-  --sup-bg: #350c12;
-  --sup-border: #991b1b;
-  --sup-ink: #fecaca;
-  --sup-bar: #f87171;
-
-  --warn-bg: #2c1506;
-  --warn-border: #9a3412;
-  --warn-ink: #fed7aa;
-  --warn-bar: #fb923c;
-
-  --info-bg: #1c1c21;
-  --info-ink: #e4e4e7;
-  --info-bar: #a1a1aa;
-
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.45);
-  --shadow-focus: 0 0 0 3px rgba(96, 165, 250, 0.28);
+  --shadow-console: 0 12px 32px rgba(9, 10, 12, 0.06), 0 0 0 1px var(--hairline);
+  --shadow-focus: 0 0 0 2px rgba(13, 148, 136, 0.25);
 }
 
 /* Tema Alto Contraste (PCD / Baixa Visão) */
@@ -111,14 +124,21 @@ html[data-theme="hc"] {
   color-scheme: dark;
   --bg: #000000;
   --surface: #000000;
+  --surface-elevated: #000000;
   --surface-subtle: #111111;
-  --surface-hover: #1f1f1f;
+  --surface-hover: #1e1e1e;
+
   --ink: #ffffff;
   --ink-secondary: #ffffff;
   --ink-muted: #e4e4e7;
+
   --hairline: #ffffff;
   --hairline-strong: #ffe600;
+  --rail: #ffffff;
 
+  --cryo: #ffe600;
+  --cryo-dim: #1f1b00;
+  --cryo-glow: transparent;
   --accent: #ffe600;
   --accent-ink: #000000;
   --focus: #ffe600;
@@ -147,8 +167,7 @@ html[data-theme="hc"] {
   --info-ink: #ffffff;
   --info-bar: #ffe600;
 
-  --shadow-xs: none;
-  --shadow-sm: none;
+  --shadow-console: none;
   --shadow-focus: 0 0 0 3px #ffe600;
 }
 
@@ -169,14 +188,20 @@ body {
   flex-direction: column;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
+html[data-theme="light"] body {
+  background-image: radial-gradient(rgba(9, 10, 12, 0.045) 1px, transparent 1px);
+}
+html[data-theme="hc"] body { background-image: none; }
 
 :focus-visible {
-  outline: 2.5px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -203,25 +228,25 @@ body {
   z-index: 100;
   text-decoration: none;
 }
-.skip-link:focus { left: 1rem; top: 1rem; border-radius: var(--radius-sm); }
+.skip-link:focus { left: 1rem; top: 1rem; }
 
 .shell {
   width: 100%;
-  max-width: 76rem;
+  max-width: 78rem;
   margin: 0 auto;
-  padding-inline: clamp(1rem, 3vw, 2rem);
+  padding-inline: clamp(1rem, 3vw, 2.25rem);
 }
 
 /* ==========================================================================
-   Barra Superior Única e Enxuta (Remote + Profound)
+   Barra Superior Arquitetural (Profound + Akai)
    ========================================================================== */
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 40;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--hairline);
 }
 html[data-theme="hc"] .topbar {
@@ -231,13 +256,12 @@ html[data-theme="hc"] .topbar {
 }
 
 .topbar-inner {
-  min-height: 3.75rem;
-  padding-block: 0.5rem;
+  min-height: 3.7rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem 1.25rem;
+  gap: 0.5rem 1.25rem;
 }
 
 .brand-cluster {
@@ -247,9 +271,9 @@ html[data-theme="hc"] .topbar {
   flex-shrink: 0;
 }
 .brand-mark {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 8px;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-xs);
   background: var(--accent);
   color: var(--accent-ink);
   display: inline-flex;
@@ -257,216 +281,276 @@ html[data-theme="hc"] .topbar {
   justify-content: center;
 }
 .brand-name {
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 0.88rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-/* 5 Abas de Navegação */
+/* Navegação com Hairline Cryo-Mint ativa (sem caixas grossas) */
 .primary-nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
+  align-items: stretch;
+  gap: 0.15rem;
+  align-self: stretch;
 }
 .nav-tab {
+  position: relative;
   appearance: none;
   background: transparent;
   color: var(--ink-muted);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 0.46rem 0.78rem;
+  border: 0;
+  padding: 0.85rem 0.78rem;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
   white-space: nowrap;
-  transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease);
+  transition: color 0.16s var(--ease);
 }
-.nav-tab:hover {
-  color: var(--ink);
-  background: var(--surface-subtle);
-}
+.nav-tab:hover { color: var(--ink); }
 .nav-tab.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--ink);
   font-weight: 600;
 }
-.nav-ico { flex-shrink: 0; opacity: 0.85; }
-.nav-tab.is-active .nav-ico { opacity: 1; }
+.nav-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: -1px;
+  height: 2px;
+  background: var(--cryo);
+}
+.nav-idx {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  opacity: 0.7;
+}
+.nav-tab.is-active .nav-idx {
+  color: var(--cryo);
+  opacity: 1;
+}
 
-/* Ferramentas de Acessibilidade na Topbar */
+/* Controles de Acessibilidade na Topbar */
 .topbar-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
+  padding-block: 0.4rem;
 }
 .seg-group {
   display: inline-flex;
-  padding: 2px;
-  background: var(--surface-subtle);
+  background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
-  gap: 2px;
+  overflow: hidden;
 }
 .seg-btn {
   appearance: none;
   background: transparent;
   color: var(--ink-muted);
   border: 0;
-  border-radius: 4px;
-  padding: 0.25rem 0.5rem;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
+  border-right: 1px solid var(--hairline);
+  padding: 0.28rem 0.52rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
+  transition: background-color 0.13s, color 0.13s;
 }
-.seg-btn:hover { color: var(--ink); }
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { color: var(--ink); background: var(--surface-hover); }
 .seg-btn[aria-pressed="true"] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-xs);
-}
-html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
+  font-weight: 600;
 }
 
 /* ==========================================================================
-   Workspace Principal
+   Trilhos Verticais Profound + Workspace
    ========================================================================== */
-.workspace {
+.architectural-frame {
   flex: 1;
-  padding-top: clamp(1.5rem, 3vw, 2.5rem);
-  padding-bottom: 3.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+}
+
+.workspace {
+  flex: 1;
+  border-inline: 1px solid var(--rail);
+  padding-top: clamp(1.5rem, 3.5vw, 2.75rem);
+  padding-bottom: 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+@media (max-width: 78rem) {
+  .workspace { border-inline: 0; }
 }
 
 /* ==========================================================================
-   Palco de Comando — Consulta por Laboratório (Spotlight + Grade A–Z)
+   Hero Atmosférico Akai + Console de Comando
    ========================================================================== */
 .command-stage {
-  max-width: 62rem;
+  max-width: 64rem;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.75rem;
 }
 
-.command-intro {
+.command-hero {
+  position: relative;
   text-align: center;
+  padding: clamp(1.5rem, 4vw, 2.75rem) 1rem clamp(0.75rem, 2vw, 1.5rem);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding-top: 0.25rem;
+  align-items: center;
+  gap: 0.7rem;
+  isolation: isolate;
 }
-.command-intro h1 {
+
+/* Halo Luminoso Cryo-Mint Assinatura do Akai */
+.hero-halo {
+  position: absolute;
+  inset: -2.5rem -10% auto;
+  height: 22rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 38% at 50% 42%, var(--cryo-glow) 0%, rgba(167, 243, 236, 0.06) 44%, transparent 72%),
+    radial-gradient(circle 11rem at 50% 46%, var(--bg) 52%, transparent 78%);
+}
+html[data-theme="light"] .hero-halo {
+  opacity: 0.45;
+  background: radial-gradient(ellipse 48% 40% at 50% 42%, var(--cryo-glow) 0%, transparent 70%);
+}
+html[data-theme="hc"] .hero-halo { display: none; }
+
+.hero-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--cryo);
+  padding: 0.26rem 0.65rem;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  border-radius: var(--radius-xs);
+}
+
+.command-hero h1 {
   margin: 0;
-  font-size: clamp(1.65rem, 3vw, 2.2rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: clamp(2rem, 4.2vw, 3.15rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
   color: var(--ink);
 }
 .command-lead {
   margin: 0;
+  max-width: 38rem;
   font-size: 0.96rem;
   color: var(--ink-muted);
+  line-height: 1.55;
 }
 
+/* Console de Busca (Akai Embedded Console) */
 .search-card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-console);
   overflow: hidden;
 }
 
-/* Faixa do Laboratório Ativo */
 .active-lab-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
-  padding: 0.8rem 1.15rem;
-  background: var(--surface-subtle);
+  padding: 0.72rem 1.15rem;
+  background: var(--surface-elevated);
   border-bottom: 1px solid var(--hairline);
 }
 .active-lab-identity {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 0.88rem;
+  gap: 0.5rem;
+  font-size: 0.86rem;
 }
 .active-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--ok-bar);
+  background: var(--cryo);
+  box-shadow: 0 0 10px var(--cryo);
   flex-shrink: 0;
 }
-.active-lab-prefix { color: var(--ink-muted); }
-.active-lab-identity strong { color: var(--ink); font-weight: 700; }
+html[data-theme="hc"] .active-dot { box-shadow: none; }
+.active-lab-prefix {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+.active-lab-identity strong { color: var(--ink); font-weight: 600; }
 .active-lab-sub {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   color: var(--ink-muted);
-  padding-left: 0.35rem;
+  padding-left: 0.5rem;
   border-left: 1px solid var(--hairline-strong);
 }
 
 .ghost-btn {
   appearance: none;
   background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
+  color: var(--ink-secondary);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-sm);
-  padding: 0.34rem 0.68rem;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.34rem 0.72rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  transition: border-color 0.14s, background-color 0.14s;
+  gap: 0.4rem;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
-.ghost-btn:hover { border-color: var(--hairline-strong); background: var(--surface-hover); }
-.ghost-btn svg { transition: transform 0.18s var(--ease); }
+.ghost-btn:hover { color: var(--ink); border-color: var(--cryo); background: var(--surface-hover); }
+.ghost-btn svg { transition: transform 0.2s var(--ease); }
 .ghost-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* Campo de Busca Spotlight */
 .search-form {
-  padding: 1rem 1.15rem;
+  padding: 1.05rem 1.15rem;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
 }
 .search-field-wrap {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.45rem 0.3rem 0.9rem;
+  gap: 0.6rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.9rem;
   background: var(--bg);
-  border: 1.5px solid var(--hairline-strong);
-  border-radius: var(--radius);
-  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .search-field-wrap:focus-within {
-  background: var(--surface);
-  border-color: var(--accent);
+  border-color: var(--cryo);
   box-shadow: var(--shadow-focus);
 }
 .search-icon { color: var(--ink-muted); flex-shrink: 0; }
@@ -477,72 +561,66 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 1.02rem;
+  font-size: 1rem;
   font-weight: 500;
-  padding: 0.55rem 0.25rem;
+  padding: 0.58rem 0.2rem;
   outline: none;
 }
 #busca-principal::placeholder { color: var(--ink-muted); font-weight: 400; }
 
 .kbd-hint {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
   color: var(--ink-muted);
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 5px;
-  padding: 0.15rem 0.42rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  padding: 0.14rem 0.4rem;
 }
 .clear-btn {
   appearance: none;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  padding: 0.36rem 0.72rem;
-  font-family: inherit;
-  font-size: 0.8rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: var(--radius-xs);
+  padding: 0.38rem 0.75rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
 }
-.clear-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.clear-btn:hover { opacity: 0.88; }
 
 .search-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  font-size: 0.78rem;
+  gap: 0.45rem 1rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 
 .recent-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-.recent-title { font-weight: 600; color: var(--ink-muted); }
+.recent-title { color: var(--ink-muted); }
 .recent-list { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .recent-chip {
   appearance: none;
   background: var(--surface-subtle);
-  color: var(--ink);
+  color: var(--ink-secondary);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-xs);
+  padding: 0.14rem 0.48rem;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.74rem;
-  font-weight: 500;
+  font-size: 0.72rem;
   cursor: pointer;
 }
-.recent-chip:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.recent-chip:hover { border-color: var(--cryo); color: var(--cryo); }
 
-/* Grade A–Z de Laboratórios (recolhível) */
+/* Matriz Hairline de Laboratórios A–Z (Profound 1px Structural Grid) */
 .lab-picker-wrap {
-  padding: 1rem 1.15rem 1.15rem;
   border-top: 1px solid var(--hairline);
   background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
 }
 .lab-picker-wrap.is-collapsed { display: none; }
 
@@ -552,72 +630,91 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
+  padding: 0.75rem 1.15rem;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-elevated);
 }
 .picker-label {
-  font-size: 0.76rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   color: var(--ink-muted);
 }
 .lab-filter-input {
   width: 100%;
-  max-width: 15.5rem;
-  padding: 0.38rem 0.7rem;
+  max-width: 15rem;
+  padding: 0.36rem 0.65rem;
   background: var(--bg);
   color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
-.lab-filter-input:focus { border-color: var(--accent); outline: none; box-shadow: var(--shadow-focus); }
+.lab-filter-input:focus { border-color: var(--cryo); outline: none; box-shadow: var(--shadow-focus); }
 
 .lab-chips-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 0.45rem;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 1px;
+  background: var(--hairline);
 }
 .lab-chip {
+  position: relative;
   appearance: none;
   background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  padding: 0.56rem 0.75rem;
+  color: var(--ink-secondary);
+  border: 0;
+  padding: 0.72rem 0.9rem;
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.13s, background-color 0.13s, color 0.13s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: background-color 0.14s, color 0.14s;
+}
+.lab-chip::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--hairline-strong);
+  flex-shrink: 0;
+  transition: background-color 0.14s, box-shadow 0.14s;
 }
 .lab-chip:hover {
-  border-color: var(--hairline-strong);
-  background: var(--surface-subtle);
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 .lab-chip.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  background: var(--surface-subtle);
+  color: var(--ink);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--cryo);
+}
+.lab-chip.is-active::before {
+  background: var(--cryo);
+  box-shadow: 0 0 8px var(--cryo);
 }
 
 /* ==========================================================================
-   Palco de Resultados & Dossiê 2 Camadas
+   Palco de Resultados & Dossiê 2 Camadas (Profound Hairline + Akai Status)
    ========================================================================== */
 .dossier-stage {
-  max-width: 62rem;
+  max-width: 64rem;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
-/* Módulos com sidebar ou grades amplas usam largura cheia do container */
 .dossier-stage.is-wide { max-width: 100%; }
 
 .standby-panel,
@@ -625,66 +722,63 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 .module-panel {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
 .standby-panel {
   padding: 1.5rem;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1.5rem 2rem;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.5rem 2.25rem;
   align-items: start;
 }
-@media (max-width: 48rem) {
-  .standby-panel { grid-template-columns: 1fr; }
-}
+@media (max-width: 48rem) { .standby-panel { grid-template-columns: 1fr; } }
 .standby-panel h2 {
-  margin: 0.25rem 0 0.45rem;
+  margin: 0.3rem 0 0.45rem;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
-.standby-panel p { margin: 0 0 0.9rem; font-size: 0.92rem; color: var(--ink-muted); }
+.standby-panel p { margin: 0 0 1rem; font-size: 0.9rem; color: var(--ink-muted); }
 
 .section-tag {
   display: inline-block;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.68rem;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-muted);
+  letter-spacing: 0.1em;
+  color: var(--cryo);
 }
 
 .quick-list { display: flex; flex-direction: column; border-top: 1px solid var(--hairline); }
 .quick-row {
   appearance: none;
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-secondary);
   border: 0;
   border-bottom: 1px solid var(--hairline);
-  padding: 0.65rem 0.4rem;
+  padding: 0.68rem 0.35rem;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 0.75rem;
+  gap: 0.85rem;
   align-items: center;
   text-align: left;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   cursor: pointer;
-  transition: background-color 0.12s;
+  transition: background-color 0.12s, color 0.12s;
 }
-.quick-row:hover { background: var(--surface-subtle); }
-.quick-code { font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; font-weight: 600; }
+.quick-row:hover { background: var(--surface-hover); color: var(--ink); }
+.quick-code { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; font-weight: 600; color: var(--cryo); }
 .quick-arrow { color: var(--ink-muted); }
 
 /* Camada 1: Veredito Imediato */
 .verdict-strip {
-  padding: 1.1rem 1.4rem;
+  padding: 1.15rem 1.4rem;
   border-bottom: 1px solid var(--hairline);
-  border-left: 4px solid var(--hairline-strong);
+  border-left: 3px solid var(--hairline-strong);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -695,19 +789,19 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 
 .verdict-kicker {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.1em;
 }
-.verdict-headline { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+.verdict-headline { font-size: 1.12rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
 .verdict-sub { font-size: 0.88rem; opacity: 0.92; }
 
 .supervision-alert {
   background: var(--warn-bg);
   color: var(--warn-ink);
   border-bottom: 1px solid var(--warn-border);
-  border-left: 4px solid var(--warn-bar);
+  border-left: 3px solid var(--warn-bar);
   padding: 0.9rem 1.4rem;
   display: flex;
   flex-direction: column;
@@ -715,10 +809,10 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 }
 .alert-kicker {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.1em;
 }
 .alert-body { font-size: 0.9rem; font-weight: 500; }
 
@@ -730,37 +824,39 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.7rem;
+  margin-top: 0.3rem;
   margin-bottom: 0.45rem;
 }
 .tuss-code-display {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-size: clamp(1.4rem, 2.3vw, 1.8rem);
   font-weight: 600;
   letter-spacing: 0.02em;
+  color: var(--ink);
 }
 .copy-trigger {
   appearance: none;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  padding: 0.3rem 0.68rem;
-  font-size: 0.78rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: var(--radius-xs);
+  padding: 0.34rem 0.75rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  font-family: inherit;
+  font-family: 'IBM Plex Mono', monospace;
   cursor: pointer;
-  transition: background-color 0.13s, color 0.13s, border-color 0.13s;
+  transition: opacity 0.13s;
 }
-.copy-trigger:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.copy-trigger:hover { opacity: 0.86; }
 
 .tuss-official-title {
   margin: 0;
-  font-size: clamp(1.12rem, 1.8vw, 1.38rem);
-  font-weight: 600;
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  font-weight: 500;
   letter-spacing: -0.02em;
-  line-height: 1.3;
-  color: var(--ink);
+  line-height: 1.32;
+  color: var(--ink-secondary);
 }
 
 .dossier-block {
@@ -778,15 +874,15 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 }
 .block-head h3 {
   margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--ink-muted);
 }
-.block-count { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; color: var(--ink-muted); }
+.block-count { font-family: 'IBM Plex Mono', monospace; font-size: 0.74rem; color: var(--cryo); }
 
-/* Colunas Belém / São Bernardo (CEMA) */
 .units-dossier {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
@@ -803,55 +899,51 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   .unit-column + .unit-column { border-left: 0; border-top: 1px solid var(--hairline); }
 }
 .unit-verdict {
-  padding: 0.75rem 0.95rem;
-  border-radius: var(--radius-sm);
-  border-left: 3.5px solid var(--hairline-strong);
+  padding: 0.78rem 0.95rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  border-left-width: 3px;
 }
-.unit-verdict.is-ok  { background: var(--ok-bg); color: var(--ok-ink); border-left-color: var(--ok-bar); }
-.unit-verdict.is-amb { background: var(--amb-bg); color: var(--amb-ink); border-left-color: var(--amb-bar); }
-.unit-verdict.is-sup { background: var(--sup-bg); color: var(--sup-ink); border-left-color: var(--sup-bar); }
+.unit-verdict.is-ok  { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-border); border-left-color: var(--ok-bar); }
+.unit-verdict.is-amb { background: var(--amb-bg); color: var(--amb-ink); border-color: var(--amb-border); border-left-color: var(--amb-bar); }
+.unit-verdict.is-sup { background: var(--sup-bg); color: var(--sup-ink); border-color: var(--sup-border); border-left-color: var(--sup-bar); }
 .unit-label {
   display: block;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   opacity: 0.85;
   margin-bottom: 0.15rem;
 }
-.unit-headline { display: block; font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+.unit-headline { display: block; font-size: 0.94rem; font-weight: 600; line-height: 1.3; }
 .unit-guidance { margin: 0; font-size: 0.86rem; color: var(--ink-muted); }
 
-/* Camada 2: Acordeões Nativos (<details>/<summary>) — Modern Web Guidance */
-.dossier-accordions {
-  display: flex;
-  flex-direction: column;
-}
-.dossier-acc {
-  border-bottom: 1px solid var(--hairline);
-}
+/* Camada 2: Acordeões Hairline (<details>/<summary>) */
+.dossier-accordions { display: flex; flex-direction: column; }
+.dossier-acc { border-bottom: 1px solid var(--hairline); }
 .dossier-acc:last-child { border-bottom: 0; }
 .dossier-acc > summary {
   list-style: none;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   padding: 0.9rem 1.4rem;
   cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.86rem;
+  font-weight: 500;
   color: var(--ink);
   transition: background-color 0.12s;
 }
 .dossier-acc > summary::-webkit-details-marker { display: none; }
-.dossier-acc > summary:hover { background: var(--surface-subtle); }
+.dossier-acc > summary:hover { background: var(--surface-hover); }
 .dossier-acc > summary::before {
   content: "";
-  width: 0.48rem;
-  height: 0.48rem;
-  border-right: 2px solid var(--ink-muted);
-  border-bottom: 2px solid var(--ink-muted);
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.8px solid var(--cryo);
+  border-bottom: 1.8px solid var(--cryo);
   transform: rotate(-45deg);
   flex-shrink: 0;
   transition: transform 0.18s var(--ease);
@@ -859,17 +951,14 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 .dossier-acc[open] > summary::before { transform: rotate(45deg); }
 .acc-count {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 0.7rem;
   padding: 0.08rem 0.42rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
-  color: var(--ink-muted);
+  color: var(--cryo);
   border: 1px solid var(--hairline);
 }
-.dossier-acc-body {
-  padding: 0.25rem 1.4rem 1.25rem;
-}
+.dossier-acc-body { padding: 0.25rem 1.4rem 1.25rem; }
 @media (prefers-reduced-motion: no-preference) {
   .dossier-acc::details-content {
     interpolate-size: allow-keywords;
@@ -891,8 +980,8 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 }
 .ledger-item:last-child { border-bottom: 0; }
 .ledger-meta { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; color: var(--ink-muted); }
-.ledger-title { font-size: 0.92rem; font-weight: 600; color: var(--ink); }
-.ledger-extra { font-size: 0.85rem; color: var(--ink-muted); line-height: 1.5; }
+.ledger-title { font-size: 0.9rem; font-weight: 500; color: var(--ink); }
+.ledger-extra { font-size: 0.84rem; color: var(--ink-muted); line-height: 1.5; }
 
 .amb-rule-callout {
   margin: 0 0 0.85rem;
@@ -900,8 +989,8 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
   background: var(--amb-bg);
   color: var(--amb-ink);
   border: 1px solid var(--amb-border);
-  border-left: 3.5px solid var(--amb-bar);
-  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--amb-bar);
+  border-radius: var(--radius-xs);
   font-size: 0.86rem;
 }
 .amb-row {
@@ -917,13 +1006,13 @@ html[data-theme="hc"] .seg-btn[aria-pressed="true"] {
 .code-pill {
   appearance: none;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   padding: 0.16rem 0.48rem;
   background: var(--surface-subtle);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  color: var(--cryo);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
 }
 button.code-pill { cursor: pointer; transition: background-color 0.12s, color 0.12s, border-color 0.12s; }
 button.code-pill:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -931,10 +1020,10 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .tag-pill {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.12rem 0.48rem;
-  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 500;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-xs);
   background: var(--surface-subtle);
   border: 1px solid var(--hairline);
   color: var(--ink-secondary);
@@ -956,53 +1045,50 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   gap: 0.28rem;
   transition: background-color 0.12s;
 }
-.result-link-btn:hover { background: var(--surface-subtle); }
+.result-link-btn:hover { background: var(--surface-hover); }
 .result-link-btn:last-child { border-bottom: 0; }
 
-/* Pills de Filtro / Subtabs */
 .sec-pill {
   appearance: none;
   background: var(--surface);
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  padding: 0.38rem 0.82rem;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  border-radius: var(--radius-xs);
+  padding: 0.36rem 0.72rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.13s, color 0.13s, border-color 0.13s;
+  transition: border-color 0.13s, color 0.13s, background-color 0.13s;
 }
-.sec-pill:hover { border-color: var(--hairline-strong); color: var(--ink); background: var(--surface-subtle); }
-.sec-pill.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.sec-pill:hover { border-color: var(--hairline-strong); color: var(--ink); background: var(--surface-hover); }
+.sec-pill.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 
 /* ==========================================================================
-   Módulos: Reabilitação, Ramais, Tabelas e Informativos & FAQ (Qatalog)
+   Módulos: Reabilitação, Ramais, Tabelas e Informativos & FAQ
    ========================================================================== */
 .reab-shell { display: flex; flex-direction: column; gap: 1.25rem; }
 .reab-topbar {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   padding: 1.25rem 1.4rem;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  box-shadow: var(--shadow-xs);
 }
-.reab-subtabs { display: flex; flex-wrap: wrap; gap: 0.42rem; }
+.reab-subtabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .reab-cards-grid { display: flex; flex-direction: column; gap: 0.9rem; }
 
 .reab-card {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
 }
 .reab-card-head {
-  padding: 0.8rem 1.25rem;
-  background: var(--surface-subtle);
+  padding: 0.78rem 1.25rem;
+  background: var(--surface-elevated);
   border-bottom: 1px solid var(--hairline);
   display: flex;
   flex-wrap: wrap;
@@ -1013,18 +1099,18 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .reab-spec {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   color: var(--ink);
 }
 .reab-meta-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 .reab-validity {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  padding: 0.16rem 0.52rem;
-  border-radius: var(--radius-pill);
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-xs);
   background: var(--ok-bg);
   color: var(--ok-ink);
   border: 1px solid var(--ok-border);
@@ -1033,7 +1119,7 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   margin: 0;
   padding: 0.95rem 1.25rem 0.55rem;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.35;
 }
@@ -1045,41 +1131,43 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 }
 .reab-box {
   padding: 0.85rem 1rem;
-  border-radius: var(--radius);
-  font-size: 0.88rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.87rem;
   line-height: 1.5;
-  border-left: 3.5px solid var(--hairline-strong);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--hairline-strong);
 }
 .reab-box.is-sessions { background: var(--info-bg); color: var(--info-ink); border-left-color: var(--info-bar); }
-.reab-box.is-attention { background: var(--sup-bg); color: var(--sup-ink); border-left-color: var(--sup-bar); }
+.reab-box.is-attention { background: var(--sup-bg); color: var(--sup-ink); border-color: var(--sup-border); border-left-color: var(--sup-bar); }
 .reab-box-title {
   display: block;
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   margin-bottom: 0.25rem;
 }
 
-/* Diretório de Ramais & Setores Apoio (Qatalog Card Grid) */
+/* Grade Hairline de Ramais & Setores Apoio (Profound 1px Grid) */
 .ramais-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-  gap: 0.85rem;
+  gap: 1px;
+  background: var(--hairline);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 .ramal-card {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  padding: 1rem 1.1rem;
+  padding: 1.05rem 1.15rem;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  box-shadow: var(--shadow-xs);
-  transition: border-color 0.14s;
+  transition: background-color 0.14s;
 }
-.ramal-card:hover { border-color: var(--hairline-strong); }
+.ramal-card:hover { background: var(--surface-elevated); }
 .ramal-card-top {
   display: flex;
   flex-wrap: wrap;
@@ -1089,10 +1177,10 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 }
 .ramal-sub {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.66rem;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
   color: var(--ink-muted);
 }
 .ramal-title {
@@ -1111,13 +1199,13 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 }
 .ramal-contact-val {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   padding: 0.2rem 0.52rem;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  background: var(--cryo-dim);
+  color: var(--cryo);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
   word-break: break-word;
 }
 .ramal-obs {
@@ -1128,7 +1216,7 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   white-space: pre-line;
 }
 
-/* Layout 2 Colunas: Tabelas de Apoio e Informativos & FAQ */
+/* Layout 2 Colunas: Tabelas e Informativos & FAQ */
 .module-layout {
   display: grid;
   grid-template-columns: minmax(15rem, 18.5rem) minmax(0, 1fr);
@@ -1140,29 +1228,28 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .module-sidebar {
   background: var(--surface);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
 }
 .sidebar-head {
   padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--hairline);
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   color: var(--ink-muted);
-  background: var(--surface-subtle);
+  background: var(--surface-elevated);
 }
 .sidebar-list { display: flex; flex-direction: column; max-height: 38rem; overflow-y: auto; }
 .sidebar-btn {
   appearance: none;
   background: transparent;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   border: 0;
   border-bottom: 1px solid var(--hairline);
-  padding: 0.62rem 1rem;
+  padding: 0.64rem 1rem;
   text-align: left;
   font-family: inherit;
   font-size: 0.84rem;
@@ -1175,9 +1262,14 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   transition: background-color 0.12s, color 0.12s;
 }
 .sidebar-btn:last-child { border-bottom: 0; }
-.sidebar-btn:hover { background: var(--surface-subtle); color: var(--ink); }
-.sidebar-btn.is-active { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.sidebar-count { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; opacity: 0.75; }
+.sidebar-btn:hover { background: var(--surface-hover); color: var(--ink); }
+.sidebar-btn.is-active {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--cryo);
+}
+.sidebar-count { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--cryo); }
 
 .module-panel { padding: 1.35rem 1.45rem; }
 .module-header {
@@ -1193,7 +1285,7 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .module-header h2 {
   margin: 0;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
@@ -1202,15 +1294,14 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   max-width: 21rem;
   padding: 0.5rem 0.78rem;
   border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--bg);
   color: var(--ink);
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
 }
 .filter-input:focus {
-  background: var(--surface);
-  border-color: var(--accent);
+  border-color: var(--cryo);
   box-shadow: var(--shadow-focus);
   outline: none;
 }
@@ -1221,8 +1312,8 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   background: var(--warn-bg);
   color: var(--warn-ink);
   border: 1px solid var(--warn-border);
-  border-left: 3.5px solid var(--warn-bar);
-  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--warn-bar);
+  border-radius: var(--radius-xs);
   font-size: 0.86rem;
 }
 .notes-box ul { margin: 0.4rem 0 0; padding-left: 1.15rem; }
@@ -1236,7 +1327,8 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font-size: 0.82rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.76rem;
   color: var(--ink-muted);
 }
 .a11y-group { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -1245,40 +1337,39 @@ button.code-pill:hover { background: var(--accent); color: var(--accent-ink); bo
 .page-btn,
 .back-btn {
   appearance: none;
-  background: var(--surface);
+  background: var(--surface-subtle);
   color: var(--ink);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
   padding: 0.36rem 0.78rem;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
   cursor: pointer;
 }
 .page-btn:hover:not(:disabled),
-.back-btn:hover { background: var(--surface-subtle); border-color: var(--hairline-strong); }
-.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.back-btn:hover { border-color: var(--cryo); color: var(--cryo); }
+.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .article-body { display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.94rem; line-height: 1.65; color: var(--ink-secondary); }
 .article-body p { margin: 0; }
 
-/* Alto Contraste: reforço de bordas */
+/* Alto Contraste: reforço estrutural */
 html[data-theme="hc"] .search-card,
 html[data-theme="hc"] .dossier-card,
 html[data-theme="hc"] .module-panel,
 html[data-theme="hc"] .module-sidebar,
 html[data-theme="hc"] .reab-card,
 html[data-theme="hc"] .reab-topbar,
-html[data-theme="hc"] .ramal-card,
-html[data-theme="hc"] .lab-chip,
-html[data-theme="hc"] .sec-pill { border-width: 2px; }
+html[data-theme="hc"] .ramais-grid { border-width: 2px; }
 
-/* Rodapé discreto */
+/* Rodapé arquitetural */
 .colophon {
   border-top: 1px solid var(--hairline);
-  background: var(--surface);
-  padding: 0.9rem 0;
-  font-size: 0.76rem;
+  background: var(--bg);
+  padding: 0.95rem 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
   color: var(--ink-muted);
 }
 .colophon-inner {
@@ -1288,11 +1379,11 @@ html[data-theme="hc"] .sec-pill { border-width: 2px; }
   gap: 0.5rem 1.5rem;
 }
 
-@media (max-width: 62rem) {
+@media (max-width: 64rem) {
   .topbar-inner { justify-content: flex-start; }
   .topbar-tools { margin-left: auto; }
 }
-@media (max-width: 42rem) {
+@media (max-width: 44rem) {
   .topbar-tools { margin-left: 0; width: 100%; justify-content: space-between; }
-  .primary-nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .primary-nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; }
 }

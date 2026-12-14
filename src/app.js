@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_THEME = "cema_theme";
+  const STORAGE_THEME = "cema_theme_v6";
   const STORAGE_FONT = "cema_font";
   const STORAGE_LAB = "rede_active_lab";
   const MAX_RECENTES = 5;
@@ -1357,7 +1357,7 @@
     }
   });
 
-  aplicarTema(localStorage.getItem(STORAGE_THEME) || "light");
+  aplicarTema(localStorage.getItem(STORAGE_THEME) || "dark");
   aplicarFonte(localStorage.getItem(STORAGE_FONT) || "100");
 
   initSession().catch(() => {
