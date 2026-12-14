@@ -1,16 +1,13 @@
-(()=>{(()=>{"use strict";let F="cema_theme",P="cema_font",U="rede_active_lab",M="",A=null,b={labs:[],tabelas:[],informativos:[]},D="lab",f=localStorage.getItem(U)||"cema",E="all",w="regras",S="",x="faq",v=null,y=[],se=document.getElementById("lab-command-stage"),O=document.getElementById("lab-filter-input"),Q=document.getElementById("lab-chips-grid"),ne=document.getElementById("lab-active-name"),ie=document.getElementById("lab-active-sub"),V=document.getElementById("lab-sections-bar"),z=document.getElementById("lab-sections-list"),oe=document.getElementById("busca-lab-nome"),m=document.getElementById("busca-principal"),G=document.getElementById("btn-limpar"),l=document.getElementById("stage"),I=document.getElementById("sr-status"),X=document.getElementById("meta-stats"),le=document.getElementById("recentes-wrap"),K=document.getElementById("recentes-list");function a(e){let t=document.createElement("div");return t.textContent=e==null?"":String(e),t.innerHTML}function J(e){return String(e||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}function W(e){document.documentElement.setAttribute("data-theme",e),localStorage.setItem(F,e),document.querySelectorAll("[data-set-theme]").forEach(t=>{t.setAttribute("aria-pressed",String(t.dataset.setTheme===e))})}function Y(e){document.documentElement.setAttribute("data-font",e),localStorage.setItem(P,e),document.querySelectorAll("[data-set-font]").forEach(t=>{t.setAttribute("aria-pressed",String(t.dataset.setFont===e))})}function Z(){return b.labs.find(e=>e.slug===f)||b.labs[0]||{slug:"cema",nome:"Hospital CEMA",subtitulo:"Belém · São Bernardo · AMB 92",total_codigos:4722,secoes:[],informativos:[],unidades:[]}}async function H(){let e=await fetch("/api/session",{credentials:"same-origin"});if(!e.ok)throw new Error("Sessão recusada");let t=await e.json();M=t.token,A=t.meta,b=t.modules,b.labs.some(i=>i.slug===f)||(f="cema"),!S&&b.tabelas.length>0&&(S=b.tabelas[0].slug);let s=A;X.textContent=`${s.total_labs} LABORATÓRIOS · REABILITAÇÃO · ${s.total_tabelas} TABELAS · ${s.total_faq} FAQ · ${s.total_informativos} INFORMATIVOS`,N(),D==="lab"&&!m.value.trim()&&k()}async function T(e,t){M||await H();let s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":M},body:JSON.stringify(t)});if(s.status===403&&(await H(),s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":M},body:JSON.stringify(t)})),!s.ok)throw new Error(`HTTP ${s.status}`);return s.json()}function ee(e=""){let t=J(e),s=b.labs.filter(i=>!t||J(`${i.nome} ${i.subtitulo}`).includes(t));Q.innerHTML=s.length?s.map(i=>`
+(()=>{(()=>{"use strict";let _="cema_theme",F="cema_font",P="rede_active_lab",A="",L=null,b={labs:[],tabelas:[],informativos:[]},U="lab",h=localStorage.getItem(P)||"cema",k="all",w="regras",E="",x="faq",v=null,f=[],ae=document.getElementById("lab-command-stage"),O=document.getElementById("lab-filter-input"),D=document.getElementById("lab-chips-grid"),te=document.getElementById("lab-active-name"),se=document.getElementById("lab-active-sub"),ne=document.getElementById("busca-lab-nome"),m=document.getElementById("busca-principal"),Q=document.getElementById("btn-limpar"),l=document.getElementById("stage"),M=document.getElementById("sr-status"),V=document.getElementById("meta-stats"),ie=document.getElementById("recentes-wrap"),z=document.getElementById("recentes-list");function a(e){let t=document.createElement("div");return t.textContent=e==null?"":String(e),t.innerHTML}function G(e){return String(e||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}function X(e){document.documentElement.setAttribute("data-theme",e),localStorage.setItem(_,e),document.querySelectorAll("[data-set-theme]").forEach(t=>{t.setAttribute("aria-pressed",String(t.dataset.setTheme===e))})}function K(e){document.documentElement.setAttribute("data-font",e),localStorage.setItem(F,e),document.querySelectorAll("[data-set-font]").forEach(t=>{t.setAttribute("aria-pressed",String(t.dataset.setFont===e))})}function J(){return b.labs.find(e=>e.slug===h)||b.labs[0]||{slug:"cema",nome:"Hospital CEMA",subtitulo:"Belém · São Bernardo · AMB 92",total_codigos:4722,secoes:[],informativos:[],unidades:[]}}async function H(){let e=await fetch("/api/session",{credentials:"same-origin"});if(!e.ok)throw new Error("Sessão recusada");let t=await e.json();A=t.token,L=t.meta,b=t.modules,b.labs.some(i=>i.slug===h)||(h="cema"),!E&&b.tabelas.length>0&&(E=b.tabelas[0].slug);let s=L;V.textContent=`${s.total_labs} LABORATÓRIOS · REABILITAÇÃO · ${s.total_tabelas} TABELAS · ${s.total_faq} FAQ · ${s.total_informativos} INFORMATIVOS`,Y(),U==="lab"&&!m.value.trim()&&I()}async function S(e,t){A||await H();let s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":A},body:JSON.stringify(t)});if(s.status===403&&(await H(),s=await fetch(e,{method:"POST",headers:{"Content-Type":"application/json","X-Session-Token":A},body:JSON.stringify(t)})),!s.ok)throw new Error(`HTTP ${s.status}`);return s.json()}function W(e=""){let t=G(e),s=b.labs.filter(i=>!t||G(`${i.nome} ${i.subtitulo}`).includes(t));D.innerHTML=s.length?s.map(i=>`
           <button
             type="button"
-            class="lab-chip ${i.slug===f?"is-active":""}"
+            class="lab-chip ${i.slug===h?"is-active":""}"
             role="radio"
-            aria-checked="${String(i.slug===f)}"
+            aria-checked="${String(i.slug===h)}"
             data-select-lab="${a(i.slug)}"
           >
             ${a(i.nome.replace("Hospital ",""))}
-          </button>`).join(""):`<span class="picker-sub">Nenhum laboratório encontrado para "${a(e)}".</span>`,Q.querySelectorAll("[data-select-lab]").forEach(i=>{i.addEventListener("click",()=>ce(i.dataset.selectLab))})}function N(){let e=Z();if(ee(O.value),ne.textContent=e.nome,ie.textContent=`${e.total_codigos.toLocaleString("pt-BR")} códigos · ${e.subtitulo}`,oe.textContent=e.nome,m.placeholder=`Código TUSS ou exame em ${e.nome}...`,e.slug!=="cema"&&e.secoes&&e.secoes.length>1){V.hidden=!1;let t=[{key:"all",label:"Todos"},...e.secoes.map(s=>({key:s,label:s}))];z.innerHTML=t.map(s=>`
-        <button type="button" class="sec-pill ${E===s.key?"is-active":""}" data-lab-sec="${a(s.key)}">
-          ${a(s.label)}
-        </button>`).join(""),z.querySelectorAll("[data-lab-sec]").forEach(s=>{s.addEventListener("click",()=>{E=s.dataset.labSec,N(),m.value.trim()?$(m.value):k()})})}else V.hidden=!0,E="all"}function ce(e){f=e,E="all",localStorage.setItem(U,e),N(),m.value.trim()?$(m.value):k(),m.focus()}function ae(e){let t=y.indexOf(e);t!==-1&&y.splice(t,1),y.unshift(e),y.length>5&&y.pop(),le.hidden=y.length===0,K.innerHTML=y.map(s=>`<button type="button" class="recent-chip" data-open-code="${a(s)}">${a(s)}</button>`).join(""),g(K)}function te(e,t,s,i,n){let o="is-sup",p="Não localizado — enviar à supervisão",c="Não dê negativa direta. Encaminhe o pedido para análise da supervisão.";s.length>0?(o="is-ok",p="Consta no contrato da unidade",c="Confira se a descrição corresponde ao pedido médico e lance o código TUSS normalmente."):i&&(o="is-amb",p="Liberado mediante conferência AMB 92",c="Não consta na aba da unidade, mas possui equivalente no Livro AMB 92 abaixo. Batendo com o pedido médico, lance o código TUSS normalmente.",n&&(c+=" (Em SBC, confirmar com a chefia se cirurgias/internações seguem AMB 92.)"));let r=s.length?`<ul class="ledger-list">
+          </button>`).join(""):`<span class="picker-sub">Nenhum laboratório encontrado para "${a(e)}".</span>`,D.querySelectorAll("[data-select-lab]").forEach(i=>{i.addEventListener("click",()=>oe(i.dataset.selectLab))})}function Y(){let e=J();W(O.value),te.textContent=e.nome,se.textContent=`${e.total_codigos.toLocaleString("pt-BR")} códigos · ${e.subtitulo}`,ne.textContent=e.nome,m.placeholder=`Código TUSS ou exame em ${e.nome}...`,k="all"}function oe(e){h=e,k="all",localStorage.setItem(P,e),Y(),m.value.trim()?y(m.value):I(),m.focus()}function Z(e){let t=f.indexOf(e);t!==-1&&f.splice(t,1),f.unshift(e),f.length>5&&f.pop(),ie.hidden=f.length===0,z.innerHTML=f.map(s=>`<button type="button" class="recent-chip" data-open-code="${a(s)}">${a(s)}</button>`).join(""),g(z)}function ee(e,t,s,i,n){let o="is-sup",p="Não localizado — enviar à supervisão",c="Não dê negativa direta. Encaminhe o pedido para análise da supervisão.";s.length>0?(o="is-ok",p="Consta no contrato da unidade",c="Confira se a descrição corresponde ao pedido médico e lance o código TUSS normalmente."):i&&(o="is-amb",p="Liberado mediante conferência AMB 92",c="Não consta na aba da unidade, mas possui equivalente no Livro AMB 92 abaixo. Batendo com o pedido médico, lance o código TUSS normalmente.",n&&(c+=" (Em SBC, confirmar com a chefia se cirurgias/internações seguem AMB 92.)"));let r=s.length?`<ul class="ledger-list">
           ${s.map(u=>`
             <li class="ledger-item">
               ${u.g?`<div class="ledger-meta">${a(u.g)}${u.m?` · Pacote: ${a(u.m)}`:""}</div>`:""}
@@ -24,7 +21,7 @@
         </div>
         <p class="unit-guidance">${a(c)}</p>
         ${r}
-      </section>`}function j(e){if(!e)return"";let t=e.especiais&&e.especiais.length?`<section class="dossier-block">
+      </section>`}function N(e){if(!e)return"";let t=e.especiais&&e.especiais.length?`<section class="dossier-block">
             <div class="block-head">
               <h3>Observações das Tabelas de Apoio</h3>
               <span class="block-count">${e.especiais.length}</span>
@@ -57,7 +54,7 @@
                   </button>
                 </li>`).join("")}
             </ul>
-          </section>`:"";return t+s+i}function de(e){ae(e.code);let t=e.cema,s=e.apoio,i=e.nome||s?.nome||"Código não identificado na base";if(!e.found){l.innerHTML=`
+          </section>`:"";return t+s+i}function le(e){Z(e.code);let t=e.cema,s=e.apoio,i=e.nome||s?.nome||"Código não identificado na base";if(!e.found){l.innerHTML=`
         <article class="dossier-card">
           <div class="verdict-strip is-sup">
             <span class="verdict-kicker">Hospital CEMA · Não localizado</span>
@@ -72,8 +69,8 @@
             <h2 class="tuss-official-title">${a(i)}</h2>
             ${s?.cockpit?.length?`<div class="cockpit-aliases"><strong>Cockpit &amp; MedCrew:</strong> ${a(s.cockpit.join(" | "))}</div>`:""}
           </div>
-          ${j(s)}
-        </article>`,R(e.code),g(l),I.textContent=`Código ${e.code} não consta no contrato do CEMA.`;return}let n=t.a||[],o=n.some(c=>c.l),p=t.v?`<div class="supervision-alert" role="alert"><span class="alert-kicker">Ressalva da Supervisão · CEMA</span><span class="alert-body">${a(t.v)}</span></div>`:"";l.innerHTML=`
+          ${N(s)}
+        </article>`,j(e.code),g(l),M.textContent=`Código ${e.code} não consta no contrato do CEMA.`;return}let n=t.a||[],o=n.some(c=>c.l),p=t.v?`<div class="supervision-alert" role="alert"><span class="alert-kicker">Ressalva da Supervisão · CEMA</span><span class="alert-body">${a(t.v)}</span></div>`:"";l.innerHTML=`
       <article class="dossier-card">
         ${p}
         <div class="dossier-head">
@@ -87,8 +84,8 @@
         </div>
 
         <div class="units-dossier">
-          ${te("I","Belém — Matriz",t.b||[],o,!1)}
-          ${te("II","São Bernardo do Campo",t.s||[],o,!0)}
+          ${ee("I","Belém — Matriz",t.b||[],o,!1)}
+          ${ee("II","São Bernardo do Campo",t.s||[],o,!0)}
         </div>
 
         <section class="dossier-block">
@@ -104,8 +101,8 @@
                   ${n.map(c=>`<li class="amb-row"><span class="code-pill">${a(c.c)}</span><span>${a(c.d)}</span></li>`).join("")}
                 </ul>`:'<p class="unit-guidance">Sem correspondência na tabela De-Para AMB 92.</p>'}
         </section>
-        ${j(s)}
-      </article>`,R(e.code),g(l),I.textContent=`CEMA, código ${e.code}, ${i}.`}function re(e){ae(e.code);let t=e.lab,s=e.apoio,i=s?.nome||e.matches[0]?.n||"Código não identificado na base ANS",n="";if(e.found){let r=[...new Set(e.matches.map(u=>u.s))].join(" · ");n=`
+        ${N(s)}
+      </article>`,j(e.code),g(l),M.textContent=`CEMA, código ${e.code}, ${i}.`}function ce(e){Z(e.code);let t=e.lab,s=e.apoio,i=s?.nome||e.matches[0]?.n||"Código não identificado na base ANS",n="";if(e.found){let r=[...new Set(e.matches.map(u=>u.s))].join(" · ");n=`
         <div class="verdict-strip is-ok">
           <span class="verdict-kicker">${a(t.nome)} · ${a(r)}</span>
           <span class="verdict-headline">CONSTA NO CONTRATO DE ${a(t.nome.toUpperCase())}</span>
@@ -156,8 +153,8 @@
         </div>
         ${p}
         ${c}
-        ${j(s)}
-      </article>`,R(e.code),g(l),I.textContent=`${t.nome}: código ${e.code} ${e.found?"consta no contrato":"não consta no contrato"}.`}function pe(e){if(!e.matches.length){l.innerHTML=`
+        ${N(s)}
+      </article>`,j(e.code),g(l),M.textContent=`${t.nome}: código ${e.code} ${e.found?"consta no contrato":"não consta no contrato"}.`}function de(e){if(!e.matches.length){l.innerHTML=`
         <div class="standby-panel">
           <span class="section-tag">${a(e.lab_nome)}</span>
           <h2>Nenhum exame encontrado para "${a(e.q)}" neste laboratório</h2>
@@ -180,7 +177,7 @@
               </button>`).join("")}
           </div>
         </div>
-      </article>`,g(l),I.textContent=`${e.matches.length} exames encontrados em ${e.lab_nome}.`}function R(e){let t=document.getElementById("btn-copiar");t&&t.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(e),t.textContent="Copiado",setTimeout(()=>t.textContent="Copiar TUSS",1500)}catch{t.textContent=e}})}function k(){let e=Z(),t=e.slug==="cema",s=e.unidades&&e.unidades.length?`<div class="dossier-block" style="padding: 1rem 0 0; margin-top: 1rem;">
+      </article>`,g(l),M.textContent=`${e.matches.length} exames encontrados em ${e.lab_nome}.`}function j(e){let t=document.getElementById("btn-copiar");t&&t.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(e),t.textContent="Copiado",setTimeout(()=>t.textContent="Copiar TUSS",1500)}catch{t.textContent=e}})}function I(){let e=J(),t=e.slug==="cema",s=e.unidades&&e.unidades.length?`<div class="dossier-block" style="padding: 1rem 0 0; margin-top: 1rem;">
             <div class="block-head"><h3>Unidades &amp; Bairros (${e.unidades.length})</h3></div>
             <ul class="ledger-list">
               ${e.unidades.map(n=>`<li class="ledger-item"><div class="ledger-title">${a(n.b)}</div><div class="ledger-extra">${a(n.p)}</div></li>`).join("")}
@@ -205,7 +202,7 @@
             </div>
           </div>
         </div>
-      </div>`,document.getElementById("btn-browse-lab")?.addEventListener("click",()=>B(e.slug,E,"",1)),g(l)}async function B(e,t="all",s="",i=1){l.innerHTML='<div class="standby-panel"><p>Carregando catálogo...</p></div>';try{let n=await T("/api/module",{kind:"lab_list",slug:e,section:t,filter:s,page:i});l.innerHTML=`
+      </div>`,document.getElementById("btn-browse-lab")?.addEventListener("click",()=>B(e.slug,k,"",1)),g(l)}async function B(e,t="all",s="",i=1){l.innerHTML='<div class="standby-panel"><p>Carregando catálogo...</p></div>';try{let n=await S("/api/module",{kind:"lab_list",slug:e,section:t,filter:s,page:i});l.innerHTML=`
         <article class="module-panel">
           <div class="module-header">
             <div>
@@ -231,7 +228,7 @@
               <button type="button" class="page-btn" id="pg-next" ${n.page>=n.pages?"disabled":""}>Próxima</button>
             </div>
           </div>
-        </article>`;let o=document.getElementById("lab-cat-filter");o.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>B(e,t,o.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>B(e,t,o.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>B(e,t,o.value,n.page+1)),g(l)}catch(n){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar catálogo</h2><p>${a(n.message)}</p></div>`}}async function _(e=w,t=""){w=e,l.innerHTML='<div class="standby-panel"><p>Carregando Reabilitação &amp; Equipe Multi...</p></div>';try{let s=await T("/api/module",{kind:"reabilitacao",filter:t}),i="";e==="regras"?i=s.regras.length?`<div class="reab-cards-grid">
+        </article>`;let o=document.getElementById("lab-cat-filter");o.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>B(e,t,o.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>B(e,t,o.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>B(e,t,o.value,n.page+1)),g(l)}catch(n){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar catálogo</h2><p>${a(n.message)}</p></div>`}}async function R(e=w,t=""){w=e,l.innerHTML='<div class="standby-panel"><p>Carregando Reabilitação &amp; Equipe Multi...</p></div>';try{let s=await S("/api/module",{kind:"reabilitacao",filter:t}),i="";e==="regras"?i=s.regras.length?`<div class="reab-cards-grid">
               ${s.regras.map(o=>`
                 <article class="reab-card">
                   <div class="reab-card-head">
@@ -287,8 +284,8 @@
             </div>
           </div>
           ${i}
-        </div>`,l.querySelectorAll("[data-reab-sub]").forEach(o=>o.addEventListener("click",()=>_(o.dataset.reabSub,t)));let n=document.getElementById("reab-filter");n.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>_(e==="informativo"?"regras":e,n.value),200)}),l.querySelectorAll("[data-copy-inline]").forEach(o=>o.addEventListener("click",async()=>{let p=o.dataset.copyInline;try{await navigator.clipboard.writeText(p),o.textContent=`${p} · Copiado!`,setTimeout(()=>o.textContent=`TUSS ${p} · Copiar`,1400)}catch{}}))}catch(s){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Reabilitação</h2><p>${a(s.message)}</p></div>`}}async function L(e="tabela",t=S,s="",i=1){!t&&e==="tabela"&&(t=b.tabelas[0]?.slug||"ressonancia"),S=e==="tabela"?t:e,l.innerHTML='<div class="standby-panel"><p>Carregando tabela de apoio...</p></div>';try{let n=await T("/api/module",{kind:e,slug:t,filter:s,page:i}),p=[{kind:"siglas",slug:"siglas",titulo:"Siglas Médicas",count:A?.total_siglas||""},{kind:"sinonimos",slug:"sinonimos",titulo:"Tabela de Sinônimos",count:A?.total_sinonimos||""},...b.tabelas.map(d=>({kind:"tabela",slug:d.slug,titulo:d.titulo,count:d.count}))].map(d=>`
-        <button type="button" class="sidebar-btn ${d.slug===S?"is-active":""}" data-mod-kind="${a(d.kind)}" data-mod-slug="${a(d.slug)}">
+        </div>`,l.querySelectorAll("[data-reab-sub]").forEach(o=>o.addEventListener("click",()=>R(o.dataset.reabSub,t)));let n=document.getElementById("reab-filter");n.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>R(e==="informativo"?"regras":e,n.value),200)}),l.querySelectorAll("[data-copy-inline]").forEach(o=>o.addEventListener("click",async()=>{let p=o.dataset.copyInline;try{await navigator.clipboard.writeText(p),o.textContent=`${p} · Copiado!`,setTimeout(()=>o.textContent=`TUSS ${p} · Copiar`,1400)}catch{}}))}catch(s){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Reabilitação</h2><p>${a(s.message)}</p></div>`}}async function T(e="tabela",t=E,s="",i=1){!t&&e==="tabela"&&(t=b.tabelas[0]?.slug||"ressonancia"),E=e==="tabela"?t:e,l.innerHTML='<div class="standby-panel"><p>Carregando tabela de apoio...</p></div>';try{let n=await S("/api/module",{kind:e,slug:t,filter:s,page:i}),p=[{kind:"siglas",slug:"siglas",titulo:"Siglas Médicas",count:L?.total_siglas||""},{kind:"sinonimos",slug:"sinonimos",titulo:"Tabela de Sinônimos",count:L?.total_sinonimos||""},...b.tabelas.map(d=>({kind:"tabela",slug:d.slug,titulo:d.titulo,count:d.count}))].map(d=>`
+        <button type="button" class="sidebar-btn ${d.slug===E?"is-active":""}" data-mod-kind="${a(d.kind)}" data-mod-slug="${a(d.slug)}">
           <span>${a(d.titulo)}</span>
           <span class="sidebar-count">${a(d.count)}</span>
         </button>`).join(""),c=e==="siglas"?"Siglas Médicas":e==="sinonimos"?"Tabela de Sinônimos":n.titulo,r=n.notas&&n.notas.length?`<div class="notes-box"><strong>Regras e alertas da aba:</strong><ul>${n.notas.map(d=>`<li>${a(d)}</li>`).join("")}</ul></div>`:"",u="";e==="siglas"?u=`<ul class="ledger-list">${n.itens.map(d=>`<li class="amb-row"><span class="code-pill">${a(d.s)}</span><span>${a(d.d)}</span></li>`).join("")}</ul>`:e==="sinonimos"?u=`<ul class="ledger-list">${n.itens.map(d=>`<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${a(d.c)}">${a(d.c)}</button><span class="ledger-extra">${a(d.e)}</span></div><div class="ledger-title">${a(d.s)}</div></li>`).join("")}</ul>`:u=`<ul class="ledger-list">${n.itens.map(d=>`<li class="ledger-item"><div class="badge-row"><button type="button" class="code-pill" data-open-code="${a(d.c)}">${a(d.c)}</button>${d.g?`<span class="tag-pill">${a(d.g)}</span>`:""}</div><div class="ledger-title">${a(d.n)}</div>${d.x?`<div class="ledger-extra">${a(d.x)}</div>`:""}</li>`).join("")}</ul>`,l.innerHTML=`
@@ -312,7 +309,7 @@
               </div>
             </div>
           </section>
-        </div>`,l.querySelectorAll("[data-mod-slug]").forEach(d=>d.addEventListener("click",()=>L(d.dataset.modKind,d.dataset.modSlug,"",1)));let q=document.getElementById("mod-filter");q.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>L(e,t,q.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>L(e,t,q.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>L(e,t,q.value,n.page+1)),g(l)}catch(n){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Tabelas de Apoio</h2><p>${a(n.message)}. Tente recarregar a página.</p></div>`}}async function C(e=x,t="",s=1){x=e,l.innerHTML='<div class="standby-panel"><p>Carregando Informativos &amp; FAQ...</p></div>';try{let i=b.informativos.map(c=>`
+        </div>`,l.querySelectorAll("[data-mod-slug]").forEach(d=>d.addEventListener("click",()=>T(d.dataset.modKind,d.dataset.modSlug,"",1)));let q=document.getElementById("mod-filter");q.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>T(e,t,q.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>T(e,t,q.value,n.page-1)),document.getElementById("pg-next")?.addEventListener("click",()=>T(e,t,q.value,n.page+1)),g(l)}catch(n){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Tabelas de Apoio</h2><p>${a(n.message)}. Tente recarregar a página.</p></div>`}}async function C(e=x,t="",s=1){x=e,l.innerHTML='<div class="standby-panel"><p>Carregando Informativos &amp; FAQ...</p></div>';try{let i=b.informativos.map(c=>`
         <button type="button" class="sidebar-btn ${e===`inf:${c.slug}`?"is-active":""}" data-proto-mode="inf:${a(c.slug)}">
           <span>${a(c.titulo)}</span>
         </button>`).join(""),n=`
@@ -321,11 +318,11 @@
           <div class="sidebar-list">
             <button type="button" class="sidebar-btn ${e==="faq"?"is-active":""}" data-proto-mode="faq">
               <span>Dúvidas Frequentes (FAQ)</span>
-              <span class="sidebar-count">${A?.total_faq||60}</span>
+              <span class="sidebar-count">${L?.total_faq||60}</span>
             </button>
             ${i}
           </div>
-        </aside>`,o="";if(e==="faq"){let c=await T("/api/module",{kind:"faq",filter:t,page:s});o=`
+        </aside>`,o="";if(e==="faq"){let c=await S("/api/module",{kind:"faq",filter:t,page:s});o=`
           <section class="module-panel" aria-label="Dúvidas Frequentes">
             <div class="module-header">
               <h2>Dúvidas Frequentes</h2>
@@ -346,7 +343,7 @@
                 <button type="button" class="page-btn" id="pg-next" ${c.page>=c.pages?"disabled":""}>Próxima</button>
               </div>
             </div>
-          </section>`}else{let c=e.replace(/^inf:/,""),r=await T("/api/module",{kind:"informativo",slug:c});o=`
+          </section>`}else{let c=e.replace(/^inf:/,""),r=await S("/api/module",{kind:"informativo",slug:c});o=`
           <article class="module-panel">
             <div class="module-header">
               <div>
@@ -360,7 +357,7 @@
                     ${r.codes.map(u=>`<button type="button" class="code-pill" data-open-code="${a(u)}">${a(u)}</button>`).join("")}
                   </div>`:""}
             <div class="article-body">${(r.paragrafos||[]).map(u=>`<p>${a(u)}</p>`).join("")}</div>
-          </article>`}l.innerHTML=`<div class="module-layout">${n}${o}</div>`,l.querySelectorAll("[data-proto-mode]").forEach(c=>c.addEventListener("click",()=>C(c.dataset.protoMode,"",1)));let p=document.getElementById("proto-filter");p&&(p.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>C("faq",p.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>{let c=parseInt(l.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);C("faq",p.value,c-1)}),document.getElementById("pg-next")?.addEventListener("click",()=>{let c=parseInt(l.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);C("faq",p.value,c+1)})),g(l)}catch(i){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Protocolos</h2><p>${a(i.message)}</p></div>`}}function g(e){e.querySelectorAll("[data-open-code]").forEach(t=>{t.addEventListener("click",()=>{let s=t.dataset.openCode;h("lab",!1),m.value=s,$(s),window.scrollTo({top:0,behavior:"smooth"})})}),e.querySelectorAll("[data-query]").forEach(t=>{t.addEventListener("click",()=>{let s=t.dataset.query;h("lab",!1),m.value=s,$(s)})}),e.querySelectorAll("[data-open-reab]").forEach(t=>{t.addEventListener("click",()=>{h("reabilitacao",!0)})}),e.querySelectorAll("[data-open-table]").forEach(t=>{t.addEventListener("click",()=>{h("tabelas",!1),L("tabela",t.dataset.openTable,"",1)})}),e.querySelectorAll("[data-open-inf]").forEach(t=>{t.addEventListener("click",()=>{h("protocolos",!1),C(`inf:${t.dataset.openInf}`,"",1)})})}async function $(e){let t=String(e||"").trim();if(G.hidden=!t,!t){k();return}try{let s=await T("/api/query",{scope:"lab",lab:f,section:E,q:t});if(s.type==="cema_result")return de(s);if(s.type==="lab_result")return re(s);if(s.type==="lab_search")return pe(s);s.type==="lab_partial"&&(l.innerHTML=`
+          </article>`}l.innerHTML=`<div class="module-layout">${n}${o}</div>`,l.querySelectorAll("[data-proto-mode]").forEach(c=>c.addEventListener("click",()=>C(c.dataset.protoMode,"",1)));let p=document.getElementById("proto-filter");p&&(p.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>C("faq",p.value,1),220)}),document.getElementById("pg-prev")?.addEventListener("click",()=>{let c=parseInt(l.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);C("faq",p.value,c-1)}),document.getElementById("pg-next")?.addEventListener("click",()=>{let c=parseInt(l.querySelector(".pagination-bar span").textContent.match(/Página (\d+)/)?.[1]||"1",10);C("faq",p.value,c+1)})),g(l)}catch(i){l.innerHTML=`<div class="standby-panel"><h2>Erro ao carregar Protocolos</h2><p>${a(i.message)}</p></div>`}}function g(e){e.querySelectorAll("[data-open-code]").forEach(t=>{t.addEventListener("click",()=>{let s=t.dataset.openCode;$("lab",!1),m.value=s,y(s),window.scrollTo({top:0,behavior:"smooth"})})}),e.querySelectorAll("[data-query]").forEach(t=>{t.addEventListener("click",()=>{let s=t.dataset.query;$("lab",!1),m.value=s,y(s)})}),e.querySelectorAll("[data-open-reab]").forEach(t=>{t.addEventListener("click",()=>{$("reabilitacao",!0)})}),e.querySelectorAll("[data-open-table]").forEach(t=>{t.addEventListener("click",()=>{$("tabelas",!1),T("tabela",t.dataset.openTable,"",1)})}),e.querySelectorAll("[data-open-inf]").forEach(t=>{t.addEventListener("click",()=>{$("protocolos",!1),C(`inf:${t.dataset.openInf}`,"",1)})})}async function y(e){let t=String(e||"").trim();if(Q.hidden=!t,!t){I();return}try{let s=await S("/api/query",{scope:"lab",lab:h,section:k,q:t});if(s.type==="cema_result")return le(s);if(s.type==="lab_result")return ce(s);if(s.type==="lab_search")return de(s);s.type==="lab_partial"&&(l.innerHTML=`
           <article class="dossier-card">
             <div class="dossier-block">
               <div class="block-head">
@@ -381,4 +378,4 @@
           <span class="section-tag">Falha de Conexão</span>
           <h2>Não foi possível consultar o servidor agora.</h2>
           <p>Recarregue a página para renovar a sessão segura.</p>
-        </div>`}}function h(e,t=!0){if(D=e,document.querySelectorAll("[data-view]").forEach(s=>{let i=s.dataset.view===e;s.classList.toggle("is-active",i),s.setAttribute("aria-current",i?"page":"false")}),se.hidden=e!=="lab",!!t){if(e==="reabilitacao")return _(w,"");if(e==="tabelas")return L("tabela",S,"",1);if(e==="protocolos")return C(x,"",1);if(m.value.trim())return $(m.value);k()}}O.addEventListener("input",()=>ee(O.value)),document.querySelectorAll("[data-set-theme]").forEach(e=>e.addEventListener("click",()=>W(e.dataset.setTheme))),document.querySelectorAll("[data-set-font]").forEach(e=>e.addEventListener("click",()=>Y(e.dataset.setFont))),document.querySelectorAll("[data-view]").forEach(e=>e.addEventListener("click",()=>h(e.dataset.view,!0))),m.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>$(m.value),160)}),G.addEventListener("click",()=>{m.value="",$(""),m.focus()}),document.addEventListener("keydown",e=>{(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"?(e.preventDefault(),h("lab",!1),m.focus(),m.select()):e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)?(e.preventDefault(),h("lab",!1),m.focus()):e.key==="Escape"&&document.activeElement===m&&m.value&&(m.value="",$(""))}),W(localStorage.getItem(F)||"light"),Y(localStorage.getItem(P)||"100"),H().catch(()=>{X.textContent="Erro ao conectar à base segura"})})();})();
+        </div>`}}function $(e,t=!0){if(U=e,document.querySelectorAll("[data-view]").forEach(s=>{let i=s.dataset.view===e;s.classList.toggle("is-active",i),s.setAttribute("aria-current",i?"page":"false")}),ae.hidden=e!=="lab",!!t){if(e==="reabilitacao")return R(w,"");if(e==="tabelas")return T("tabela",E,"",1);if(e==="protocolos")return C(x,"",1);if(m.value.trim())return y(m.value);I()}}O.addEventListener("input",()=>W(O.value)),document.querySelectorAll("[data-set-theme]").forEach(e=>e.addEventListener("click",()=>X(e.dataset.setTheme))),document.querySelectorAll("[data-set-font]").forEach(e=>e.addEventListener("click",()=>K(e.dataset.setFont))),document.querySelectorAll("[data-view]").forEach(e=>e.addEventListener("click",()=>$(e.dataset.view,!0))),m.addEventListener("input",()=>{clearTimeout(v),v=setTimeout(()=>y(m.value),160)}),Q.addEventListener("click",()=>{m.value="",y(""),m.focus()}),document.addEventListener("keydown",e=>{(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"?(e.preventDefault(),$("lab",!1),m.focus(),m.select()):e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)?(e.preventDefault(),$("lab",!1),m.focus()):e.key==="Escape"&&document.activeElement===m&&m.value&&(m.value="",y(""))}),X(localStorage.getItem(_)||"light"),K(localStorage.getItem(F)||"100"),H().catch(()=>{V.textContent="Erro ao conectar à base segura"})})();})();

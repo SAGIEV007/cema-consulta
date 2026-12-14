@@ -23,8 +23,6 @@
   const elLabChipsGrid = document.getElementById("lab-chips-grid");
   const elLabActiveName = document.getElementById("lab-active-name");
   const elLabActiveSub = document.getElementById("lab-active-sub");
-  const elLabSectionsBar = document.getElementById("lab-sections-bar");
-  const elLabSectionsList = document.getElementById("lab-sections-list");
   const elBuscaLabNome = document.getElementById("busca-lab-nome");
   const elInput = document.getElementById("busca-principal");
   const elLimpar = document.getElementById("btn-limpar");
@@ -163,30 +161,7 @@
     elLabActiveSub.textContent = `${lab.total_codigos.toLocaleString("pt-BR")} códigos · ${lab.subtitulo}`;
     elBuscaLabNome.textContent = lab.nome;
     elInput.placeholder = `Código TUSS ou exame em ${lab.nome}...`;
-
-    if (lab.slug !== "cema" && lab.secoes && lab.secoes.length > 1) {
-      elLabSectionsBar.hidden = false;
-      const pills = [{ key: "all", label: "Todos" }, ...lab.secoes.map((s) => ({ key: s, label: s }))];
-      elLabSectionsList.innerHTML = pills
-        .map(
-          (p) => `
-        <button type="button" class="sec-pill ${activeLabSection === p.key ? "is-active" : ""}" data-lab-sec="${esc(p.key)}">
-          ${esc(p.label)}
-        </button>`
-        )
-        .join("");
-      elLabSectionsList.querySelectorAll("[data-lab-sec]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          activeLabSection = btn.dataset.labSec;
-          renderLabControls();
-          if (elInput.value.trim()) executarBusca(elInput.value);
-          else renderStandby();
-        });
-      });
-    } else {
-      elLabSectionsBar.hidden = true;
-      activeLabSection = "all";
-    }
+    activeLabSection = "all";
   }
 
   function selecionarLab(slug) {
